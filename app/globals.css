@@ -687,3 +687,11 @@ body > main { flex: 1 0 auto; width: 100%; }
 .field-hint.bad { color: #b3261e; }
 .field-hint.good { color: #1a7f4b; }
 .error a { color: inherit; font-weight: 700; text-decoration: underline; }
+
+/* "Continue with Google" and the "or" divider */
+.oauth { display: grid; gap: 12px; margin-bottom: 4px; }
+.google-btn { width: 100%; background: #fff; color: var(--ink); border-color: #d6d9ea; gap: 10px; }
+.google-btn:hover { background: #f8f9fc; border-color: #b9bdd3; box-shadow: 0 2px 8px rgba(20, 26, 58, .06); }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .82rem; margin: 6px 0 10px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-card > .error { margin-bottom: 12px; }
