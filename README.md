@@ -33,4 +33,4 @@ Then create your own account on the website and make it admin by running, in the
 Certifications and Resources pages are written in `lib/content.js`.
 
 ## AI tools
-`/ai-tools` calls `app/api/ai/route.js`, which uses Vercel AI Gateway (model set in `lib/aiTools.js`). On Vercel no key is needed; locally set `AI_GATEWAY_API_KEY`. Each signed-in person can run 20 AI requests a day.
+`/ai-tools` calls `app/api/ai/route.js`, which calls the Anthropic Claude API directly with Claude Haiku 5.5 (model and answer-length cap in `lib/aiTools.js`). Set `ANTHROPIC_API_KEY` in Vercel (Settings > Environment Variables); it stays on the server. Each signed-in person can run 20 AI requests a day. To cap spending, use prepaid credit in the Anthropic Console with auto-reload off: when the credit runs out the tools pause with a friendly message and nothing more is charged.
