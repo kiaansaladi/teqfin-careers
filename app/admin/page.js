@@ -7,6 +7,8 @@ import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { categories, statusLabels } from "../../lib/data";
 import Dashboard from "../../components/Dashboard";
+import TasksTab from "../../components/TasksTab";
+import "../team.css";
 import { jobPath } from "../../lib/jobs";
 
 const jobCategories = categories.filter((c) => c.id !== "all");
@@ -423,18 +425,18 @@ function TeamTab({ me }) {
 
 export default function Admin() {
   const { ready, configured, user, isStaff, isAdmin } = useAuth();
-  const [tab, setTabState] = useState("overview");
+  const [tab, setTabState] = useState("tasks");
   const [jobFilter, setJobFilter] = useState(null);
-  const tabs = [["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
+  const tabs = [["tasks", "Tasks"], ["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
 
   // Keep the open tab in the address (e.g. /admin#jobs) so a reload or a shared link opens the same tab.
   useEffect(() => {
     const fromHash = window.location.hash.slice(1);
-    if (["overview", "jobs", "applications", "team"].includes(fromHash)) setTabState(fromHash);
+    if (["tasks", "overview", "jobs", "applications", "team"].includes(fromHash)) setTabState(fromHash);
   }, []);
   function setTab(id) {
     setTabState(id);
-    window.history.replaceState(null, "", id === "overview" ? "/admin" : `/admin#${id}`);
+    window.history.replaceState(null, "", id === "tasks" ? "/admin" : `/admin#${id}`);
   }
 
   let body;
@@ -461,7 +463,9 @@ export default function Admin() {
             </button>
           ))}
         </div>
-        {tab === "overview" ? (
+        {tab === "tasks" ? (
+          <TasksTab me={user.id} isAdmin={isAdmin} />
+        ) : tab === "overview" ? (
           <Dashboard />
         ) : tab === "team" && isAdmin ? (
           <TeamTab me={user.id} />
