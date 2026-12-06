@@ -34,7 +34,7 @@ function Actions({ mobile, onNavigate }) {
       {isStaff && (
         <Link className={"btn primary" + size} href="/admin" onClick={onNavigate}>Manage jobs</Link>
       )}
-      <span className="nav-user" title={user.email}>{name}</span>
+      <Link className={"btn ghost" + size} href="/account" title={`Signed in as ${name}`} onClick={onNavigate}>My account</Link>
       <button
         className={"btn ghost" + size}
         onClick={() => {

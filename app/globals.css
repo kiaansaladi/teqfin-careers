@@ -182,7 +182,6 @@ a { color: inherit; text-decoration: none; }
 .notice { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
 .notice a, .auth-links a, .page a { color: var(--purple); font-weight: 600; }
 .auth-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; font-size: .9rem; }
-.nav-user { align-self: center; font-size: .88rem; color: #d7dbf5; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
 .tab { font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 14px; cursor: pointer; color: var(--muted); }
 .tab.on { color: var(--purple); border-bottom-color: var(--purple); }
@@ -201,12 +200,27 @@ a { color: inherit; text-decoration: none; }
 .job-desc p { white-space: pre-line; margin-top: 6px; color: var(--ink); }
 @media (max-width: 760px) {
   .form-row { grid-template-columns: 1fr; }
-  .nav-actions-mobile .nav-user { flex: 0 1 auto; }
   .nav-actions-mobile { flex-wrap: wrap; }
 }
 .nav-links a { white-space: nowrap; }
 @media (max-width: 1340px) {
   .nav-links a { padding: 10px 9px; }
-  .nav-actions .nav-user { display: none; }
 }
 @media (max-width: 760px) { .hide-sm { display: none; } }
+.save.apply { text-align: center; background: var(--purple); color: #fff; }
+.applied { font-size: .8rem; font-weight: 600; color: #1a7f4b; }
+.apply-page { max-width: 560px; }
+.apply-sub { margin: -10px 0 16px; }
+.account-grid { display: grid; gap: 20px; grid-template-columns: 1.4fr 1fr; align-items: start; }
+.account-grid > :first-child { grid-row: span 2; }
+.account-grid h2 { margin-bottom: 12px; }
+.saved-list li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.filters { grid-template-columns: 2fr 1fr; margin-bottom: 14px; }
+.badge.st-shortlisted, .badge.st-hired { background: #e7f6ee; border-color: #bfe6cf; color: #1a7f4b; }
+.badge.st-reviewing { background: #efeaff; border-color: #ddd3ff; color: var(--purple); }
+.badge.st-rejected { background: #fdecea; border-color: #f5c6c2; color: #b3261e; }
+@media (max-width: 900px) {
+  .account-grid { grid-template-columns: 1fr; }
+  .account-grid > :first-child { grid-row: auto; }
+  .filters { grid-template-columns: 1fr; }
+}

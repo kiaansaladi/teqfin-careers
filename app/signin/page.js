@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import AuthShell from "../../components/AuthShell";
 import { supabase } from "../../lib/supabase";
+import { safeNext } from "../../lib/safeNext";
 
-export default function SignIn() {
+function SignInForm() {
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -27,7 +29,7 @@ export default function SignIn() {
       );
       return;
     }
-    router.push("/");
+    router.push(next);
   }
 
   return (
@@ -46,8 +48,16 @@ export default function SignIn() {
       </form>
       <p className="auth-links">
         <Link href="/forgot-password">Forgot password?</Link>
-        <span>New here? <Link href="/signup">Create an account</Link></span>
+        <span>New here? <Link href={next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}>Create an account</Link></span>
       </p>
     </AuthShell>
+  );
+}
+
+export default function SignIn() {
+  return (
+    <Suspense>
+      <SignInForm />
+    </Suspense>
   );
 }

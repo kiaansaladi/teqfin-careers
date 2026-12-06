@@ -13,11 +13,14 @@ Without Supabase keys the site shows sample jobs and accounts are switched off.
 Run these files in Supabase > SQL Editor, in order:
 1. `supabase/schema.sql` (jobs table and sample jobs)
 2. `supabase/02_accounts_and_roles.sql` (accounts, roles, team job management)
+3. `supabase/03_saved_jobs_and_applications.sql` (saved jobs, applications, private CV storage)
+
+In Supabase > Authentication > URL Configuration, set Site URL to the live site address and add `https://<your-site>/**` under Redirect URLs, so email links go to the live site.
 
 Then create your own account on the website and make it admin by running, in the SQL Editor:
 `update public.profiles set role = 'admin' where email = 'you@example.com';`
 
 ## Roles
-- **Job seeker**: everyone who signs up.
-- **Staff**: can add, edit, hide and delete jobs at `/admin`.
+- **Job seeker**: everyone who signs up. Can save jobs, apply with a CV and follow applications at `/account`.
+- **Staff**: can add, edit, hide and delete jobs, and review applications and CVs, at `/admin`.
 - **Admin**: staff, plus can make other accounts staff or admin (Team tab at `/admin`).

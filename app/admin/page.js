@@ -5,7 +5,7 @@ import Link from "next/link";
 import Navbar from "../../components/Navbar";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
-import { categories } from "../../lib/data";
+import { categories, statusLabels } from "../../lib/data";
 
 const jobCategories = categories.filter((c) => c.id !== "all");
 const jobTypes = ["Full-time", "Part-time", "Contract", "Internship", "Remote"];
@@ -98,7 +98,7 @@ function JobForm({ initial, onSaved, onCancel }) {
   );
 }
 
-function JobsTab() {
+function JobsTab({ onShowApplicants }) {
   const [jobs, setJobs] = useState(null);
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
@@ -107,7 +107,7 @@ function JobsTab() {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("jobs")
-      .select("id, title, company, location, type, salary, category, skills, description, status, created_at")
+      .select("id, title, company, location, type, salary, category, skills, description, status, created_at, applications(count)")
       .order("created_at", { ascending: false });
     if (error) setError(error.message);
     else setJobs(data);
@@ -169,7 +169,7 @@ function JobsTab() {
         <div className="table-wrap">
           <table className="table">
             <thead>
-              <tr><th>Job</th><th>Location</th><th>Status</th><th className="hide-sm">Posted</th><th><span className="sr">Actions</span></th></tr>
+              <tr><th>Job</th><th>Location</th><th>Status</th><th>Applicants</th><th className="hide-sm">Posted</th><th><span className="sr">Actions</span></th></tr>
             </thead>
             <tbody>
               {jobs.map((j) => (
@@ -177,6 +177,11 @@ function JobsTab() {
                   <td><strong>{j.title}</strong><br /><span className="muted">{j.company}</span></td>
                   <td>{j.location}</td>
                   <td><span className={j.status === "published" ? "badge ok" : "badge"}>{j.status === "published" ? "Published" : "Draft"}</span></td>
+                  <td>
+                    <button className="link" onClick={() => onShowApplicants(j.id)}>
+                      {j.applications?.[0]?.count ?? 0}
+                    </button>
+                  </td>
                   <td className="muted hide-sm">{new Date(j.created_at).toLocaleDateString()}</td>
                   <td className="row-actions">
                     <button className="link" onClick={() => {
@@ -184,6 +189,7 @@ function JobsTab() {
                       setEditing({
                         ...emptyJob,
                         ...j,
+                        applications: undefined,
                         salary: j.salary || "",
                         description: j.description || "",
                         skills: (j.skills || []).join(", "),
@@ -192,6 +198,115 @@ function JobsTab() {
                     <button className="link" onClick={() => toggleStatus(j)}>{j.status === "published" ? "Hide" : "Publish"}</button>
                     <button className="link danger" onClick={() => remove(j)}>Delete</button>
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+function ApplicationsTab({ jobFilter, setJobFilter }) {
+  const [apps, setApps] = useState(null);
+  const [jobs, setJobs] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("");
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    let q = supabase
+      .from("applications")
+      .select("id, job_id, full_name, email, phone, cover_letter, cv_path, status, created_at, jobs(title, company)")
+      .order("created_at", { ascending: false });
+    if (jobFilter) q = q.eq("job_id", jobFilter);
+    if (statusFilter) q = q.eq("status", statusFilter);
+    const { data, error } = await q;
+    if (error) setError(error.message);
+    else setApps(data);
+  }, [jobFilter, statusFilter]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    supabase
+      .from("jobs")
+      .select("id, title, company")
+      .order("created_at", { ascending: false })
+      .then(({ data }) => setJobs(data || []));
+  }, []);
+
+  async function setStatus(a, status) {
+    setError("");
+    const { error } = await supabase
+      .from("applications")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", a.id);
+    if (error) setError(error.message);
+    else load();
+  }
+
+  async function openCv(a) {
+    setError("");
+    const { data, error } = await supabase.storage.from("cvs").createSignedUrl(a.cv_path, 60);
+    if (error) setError(`Could not open the CV: ${error.message}`);
+    else window.open(data.signedUrl, "_blank", "noopener");
+  }
+
+  return (
+    <>
+      <div className="panel-head">
+        <h2>Applications {apps && <span className="muted">({apps.length})</span>}</h2>
+      </div>
+      <div className="form filters">
+        <label>
+          Job
+          <select value={jobFilter || ""} onChange={(e) => setJobFilter(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">All jobs</option>
+            {jobs.map((j) => <option key={j.id} value={j.id}>{j.title} ({j.company})</option>)}
+          </select>
+        </label>
+        <label>
+          Status
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            <option value="">Any status</option>
+            {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </label>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!apps ? (
+        <p className="muted">Loading…</p>
+      ) : apps.length === 0 ? (
+        <p className="muted">No applications yet.</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Applicant</th><th>Job</th><th>CV</th><th>Status</th><th className="hide-sm">Applied</th></tr></thead>
+            <tbody>
+              {apps.map((a) => (
+                <tr key={a.id}>
+                  <td>
+                    <strong>{a.full_name}</strong><br />
+                    <a className="muted" href={`mailto:${a.email}`}>{a.email}</a>
+                    {a.phone && <><br /><span className="muted">{a.phone}</span></>}
+                    {a.cover_letter && (
+                      <details className="job-desc">
+                        <summary>Cover letter</summary>
+                        <p>{a.cover_letter}</p>
+                      </details>
+                    )}
+                  </td>
+                  <td>{a.jobs?.title}<br /><span className="muted">{a.jobs?.company}</span></td>
+                  <td>{a.cv_path ? <button className="link" onClick={() => openCv(a)}>Open CV</button> : <span className="muted">None</span>}</td>
+                  <td>
+                    <select aria-label={`Status for ${a.full_name}`} value={a.status} onChange={(e) => setStatus(a, e.target.value)}>
+                      {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </td>
+                  <td className="muted hide-sm">{new Date(a.created_at).toLocaleDateString()}</td>
                 </tr>
               ))}
             </tbody>
@@ -291,6 +406,8 @@ function TeamTab({ me }) {
 export default function Admin() {
   const { ready, configured, user, isStaff, isAdmin } = useAuth();
   const [tab, setTab] = useState("jobs");
+  const [jobFilter, setJobFilter] = useState(null);
+  const tabs = [["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
 
   let body;
   if (!configured) {
@@ -308,13 +425,20 @@ export default function Admin() {
   } else {
     body = (
       <>
-        {isAdmin && (
-          <div className="tabs" role="tablist">
-            <button role="tab" aria-selected={tab === "jobs"} className={tab === "jobs" ? "tab on" : "tab"} onClick={() => setTab("jobs")}>Jobs</button>
-            <button role="tab" aria-selected={tab === "team"} className={tab === "team" ? "tab on" : "tab"} onClick={() => setTab("team")}>Team</button>
-          </div>
+        <div className="tabs" role="tablist">
+          {tabs.map(([id, label]) => (
+            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === "team" && isAdmin ? (
+          <TeamTab me={user.id} />
+        ) : tab === "applications" ? (
+          <ApplicationsTab jobFilter={jobFilter} setJobFilter={setJobFilter} />
+        ) : (
+          <JobsTab onShowApplicants={(id) => { setJobFilter(id); setTab("applications"); }} />
         )}
-        {tab === "team" && isAdmin ? <TeamTab me={user.id} /> : <JobsTab />}
       </>
     );
   }
