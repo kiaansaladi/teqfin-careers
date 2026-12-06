@@ -23,3 +23,23 @@
   .task-side { justify-items: start; }
   .task-side .row-actions { white-space: normal; }
 }
+
+/* Outreach tracker */
+.task-filters input[type="search"] {
+  font: inherit; color: var(--ink); background: #fff;
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 240px;
+}
+.outreach-summary { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 14px; }
+.outreach-count {
+  font: inherit; text-align: left; cursor: pointer; display: grid; gap: 2px;
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; color: var(--ink);
+}
+.outreach-count strong { font-size: 1.4rem; line-height: 1.1; }
+.outreach-count span { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.outreach-count.on { border-color: var(--purple); background: #efeaff; }
+.outreach-notes { margin: 6px 0 0; font-size: .85rem; color: var(--muted); white-space: pre-wrap; max-width: 420px; overflow-wrap: anywhere; }
+.form-section { font-size: 1rem; margin: 8px 0 -4px; }
+.small-text { font-size: .8rem; }
+.table a { color: var(--purple); }
+@media (max-width: 900px) { .outreach-summary { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 760px) { .task-filters input[type="search"] { min-width: 0; width: 100%; } }
