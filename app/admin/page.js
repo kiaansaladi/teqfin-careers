@@ -321,7 +321,7 @@ function JobsTab({ onShowApplicants }) {
         <p className="muted empty-note">No jobs yet. Click “Add job” to post the first one.</p>
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table stack">
             <thead>
               <tr><th>Job</th><th>Location</th><th>Status</th><th>Applicants</th><th className="hide-sm">Posted</th><th><span className="sr">Actions</span></th></tr>
             </thead>
@@ -331,12 +331,12 @@ function JobsTab({ onShowApplicants }) {
                   <td><strong>{j.title}</strong>{j.featured && <span className="badge featured-badge">★ Featured</span>}<br /><span className="muted">{j.company}</span></td>
                   <td>{j.location}</td>
                   <td><span className={j.status === "published" ? "badge ok" : "badge"}>{j.status === "published" ? "Published" : "Draft"}</span></td>
-                  <td>
+                  <td data-label="Applicants">
                     <button className="link" onClick={() => onShowApplicants(j.id)}>
                       {j.applications?.[0]?.count ?? 0}
                     </button>
                   </td>
-                  <td className="muted hide-sm">{new Date(j.created_at).toLocaleDateString()}</td>
+                  <td className="muted hide-sm" data-label="Posted">{new Date(j.created_at).toLocaleDateString()}</td>
                   <td className="row-actions">
                     <button className="link" onClick={() => {
                       setMessage("");
@@ -451,7 +451,7 @@ function ApplicationsTab({ jobFilter, setJobFilter }) {
         <p className="muted empty-note">No applications yet.</p>
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table stack">
             <thead><tr><th>Applicant</th><th>Job</th><th>CV</th><th>Status</th><th className="hide-sm">Applied</th></tr></thead>
             <tbody>
               {apps.map((a) => (
@@ -468,13 +468,13 @@ function ApplicationsTab({ jobFilter, setJobFilter }) {
                     )}
                   </td>
                   <td>{a.jobs?.title}<br /><span className="muted">{a.jobs?.company}</span></td>
-                  <td>{a.cv_path ? <button className="link" onClick={() => openCv(a)}>Open CV</button> : <span className="muted">None</span>}</td>
+                  <td data-label="CV">{a.cv_path ? <button className="link" onClick={() => openCv(a)}>Open CV</button> : <span className="muted">None</span>}</td>
                   <td>
                     <select aria-label={`Status for ${a.full_name}`} value={a.status} onChange={(e) => setStatus(a, e.target.value)}>
                       {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </td>
-                  <td className="muted hide-sm">{new Date(a.created_at).toLocaleDateString()}</td>
+                  <td className="muted hide-sm" data-label="Applied">{new Date(a.created_at).toLocaleDateString()}</td>
                 </tr>
               ))}
             </tbody>
@@ -541,13 +541,13 @@ function TeamTab({ me }) {
         <p className="muted">Loading…</p>
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table stack">
             <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
             <tbody>
               {shown.map((p) => (
                 <tr key={p.id}>
                   <td>{p.full_name || <span className="muted">(no name)</span>}</td>
-                  <td>{p.email}</td>
+                  <td className="muted">{p.email}</td>
                   <td>
                     {p.id === me ? (
                       <span>{roleLabels[p.role]} (you)</span>

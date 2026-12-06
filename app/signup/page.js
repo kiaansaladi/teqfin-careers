@@ -53,7 +53,7 @@ function SignUpForm() {
   }
 
   return (
-    <AuthShell title="Create an account">
+    <AuthShell title="Create an account" subtitle="Free for job seekers. Save jobs, apply with your CV and use the AI career tools.">
       <form className="form" onSubmit={submit}>
         <label>
           Full name
