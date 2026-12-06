@@ -10,10 +10,13 @@ import Dashboard from "../../components/Dashboard";
 import TasksTab from "../../components/TasksTab";
 import OutreachTab from "../../components/OutreachTab";
 import WeeklyReport from "../../components/WeeklyReport";
+import CompaniesTab from "../../components/CompaniesTab";
+import CertificationsTab from "../../components/CertificationsTab";
 import HomeSummary from "../../components/HomeSummary";
 import "../team.css";
 import { jobPath } from "../../lib/jobs";
-import { CERTIFICATIONS, ALL_CERTIFICATIONS, SENIORITY, WORK_MODES } from "../../lib/filters";
+import { SENIORITY, WORK_MODES } from "../../lib/filters";
+import { useCertFilterGroups } from "../../lib/certifications";
 
 const jobCategories = categories.filter((c) => c.id !== "all");
 const jobTypes = ["Full-time", "Part-time", "Contract", "Internship", "Remote"];
@@ -44,6 +47,7 @@ function toWholeNumber(v) {
 }
 
 function JobForm({ initial, onSaved, onCancel, canFeature, canFilter }) {
+  const certGroups = useCertFilterGroups();
   const [job, setJob] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,6 +93,14 @@ function JobForm({ initial, onSaved, onCancel, canFeature, canFilter }) {
       ? supabase.from("jobs").update({ ...row, updated_at: new Date().toISOString() }).eq("id", job.id)
       : supabase.from("jobs").insert(row);
     const { error } = await query;
+    if (!error && row.status === "published") {
+      // A company typed here for the first time is added to Team dashboard → Companies, so it shows on the
+      // Companies page. If it is already there (shown or hidden), nothing changes.
+      const { error: companyError } = await supabase.from("employers").insert({ name: row.company });
+      if (companyError && companyError.code !== "23505" && !["42P01", "PGRST205"].includes(companyError.code)) {
+        console.error("Could not add the company:", companyError.message);
+      }
+    }
     setBusy(false);
     if (error) setError(error.message);
     else onSaved(job.id ? "Job updated." : "Job added.");
@@ -157,7 +169,7 @@ function JobForm({ initial, onSaved, onCancel, canFeature, canFilter }) {
       {canFilter && (
         <fieldset className="cert-picker">
           <legend>Required certifications <span className="muted">(tick all that apply)</span></legend>
-          {CERTIFICATIONS.map((g) => (
+          {certGroups.map((g) => (
             <div key={g.group} className="cert-picker-group">
               <p className="muted">{g.group}</p>
               {g.items.map((c) => (
@@ -219,6 +231,8 @@ function JobForm({ initial, onSaved, onCancel, canFeature, canFilter }) {
 }
 
 function JobsTab({ onShowApplicants }) {
+  const certGroups = useCertFilterGroups();
+  const knownCerts = certGroups.flatMap((g) => g.items);
   const [jobs, setJobs] = useState(null);
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
@@ -352,8 +366,8 @@ function JobsTab({ onShowApplicants }) {
                         salary_max: j.salary_max ?? "",
                         seniority: j.seniority || "",
                         work_mode: j.work_mode || "",
-                        certifications: (j.certifications || []).filter((c) => ALL_CERTIFICATIONS.includes(c)),
-                        other_certs: (j.certifications || []).filter((c) => !ALL_CERTIFICATIONS.includes(c)).join(", "),
+                        certifications: (j.certifications || []).filter((c) => knownCerts.includes(c)),
+                        other_certs: (j.certifications || []).filter((c) => !knownCerts.includes(c)).join(", "),
                         skills: (j.skills || []).join(", "),
                       });
                     }}>Edit</button>
@@ -575,12 +589,12 @@ export default function Admin() {
   const { ready, configured, user, profile, isStaff, isAdmin } = useAuth();
   const [tab, setTabState] = useState("tasks");
   const [jobFilter, setJobFilter] = useState(null);
-  const tabs = [["tasks", "Tasks"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["report", "Weekly report"], ["team", "Team"]] : [])];
+  const tabs = [["tasks", "Tasks"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["companies", "Companies"], ["certifications", "Certifications"], ["applications", "Applications"], ...(isAdmin ? [["report", "Weekly report"], ["team", "Team"]] : [])];
 
   // Keep the open tab in the address (e.g. /admin#jobs) so a reload or a shared link opens the same tab.
   useEffect(() => {
     const fromHash = window.location.hash.slice(1);
-    if (["tasks", "outreach", "overview", "jobs", "applications", "report", "team"].includes(fromHash)) setTabState(fromHash);
+    if (["tasks", "outreach", "overview", "jobs", "companies", "certifications", "applications", "report", "team"].includes(fromHash)) setTabState(fromHash);
   }, []);
   function setTab(id) {
     setTabState(id);
@@ -618,6 +632,10 @@ export default function Admin() {
           <OutreachTab me={user.id} isAdmin={isAdmin} />
         ) : tab === "overview" ? (
           <Dashboard />
+        ) : tab === "companies" ? (
+          <CompaniesTab isAdmin={isAdmin} />
+        ) : tab === "certifications" ? (
+          <CertificationsTab isAdmin={isAdmin} />
         ) : tab === "report" && isAdmin ? (
           <WeeklyReport />
         ) : tab === "team" && isAdmin ? (

@@ -81,3 +81,11 @@
 .home-card.hot strong { color: #b3261e; }
 .home-card.loading { background: var(--paper); cursor: default; }
 @media (max-width: 760px) { .home-cards { grid-template-columns: repeat(2, 1fr); } }
+
+/* Certifications admin: badges that toggle */
+.badge.as-button { font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; }
+.badge.as-button:hover { border-color: var(--purple); }
+
+/* Many dashboard tabs: scroll sideways on small screens instead of squashing. */
+.tabs { overflow-x: auto; scrollbar-width: thin; }
+.tab { white-space: nowrap; }
