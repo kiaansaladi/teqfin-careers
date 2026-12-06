@@ -65,3 +65,19 @@
   .panel { box-shadow: none !important; border: 0 !important; }
   .table-wrap { overflow: visible; }
 }
+/* Home summary strip */
+.home-summary { margin-bottom: 18px; }
+.home-hello { font-weight: 600; margin: 0 0 10px; }
+.home-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.home-card {
+  font: inherit; text-align: left; cursor: pointer; display: grid; gap: 2px; min-height: 92px;
+  border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; color: var(--ink);
+}
+.home-card:hover { border-color: var(--purple); }
+.home-card strong { font-size: 1.8rem; line-height: 1.1; }
+.home-card-label { font-weight: 600; font-size: .9rem; }
+.home-card-note { font-size: .78rem; color: var(--muted); }
+.home-card.hot { border-color: #f5c6c2; background: #fdecea; }
+.home-card.hot strong { color: #b3261e; }
+.home-card.loading { background: var(--paper); cursor: default; }
+@media (max-width: 760px) { .home-cards { grid-template-columns: repeat(2, 1fr); } }
