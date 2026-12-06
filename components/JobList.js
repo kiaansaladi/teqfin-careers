@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMyJobs } from "../lib/useMyJobs";
+import { logoStyle, initials } from "../lib/data";
 
 export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany }) {
   const { saved, applied, toggleSaved: toggle } = useMyJobs();
@@ -25,11 +26,9 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
           </span>
         )}
       </div>
-      <p className={source === "database" ? "src ok" : "src"}>
-        {source === "database" && "Data source: Supabase database"}
-        {source === "sample" && "Data source: sample data in the code (Supabase not connected)"}
-        {source === "error" && "Data source: sample data (Supabase could not be read, see the browser console)"}
-      </p>
+      {source === "error" && (
+        <p className="src">Showing sample jobs: the live job list could not be loaded right now.</p>
+      )}
 
       {jobs.length === 0 ? (
         <div className="empty">
@@ -40,7 +39,7 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
         <ul className="job-list">
           {jobs.map((j) => (
             <li key={j.id} className="job">
-              <div className="job-icon" aria-hidden="true">{j.title.charAt(0)}</div>
+              <div className="job-icon" aria-hidden="true" style={logoStyle(j.company)}>{initials(j.company)}</div>
               <div className="job-body">
                 <h3>{j.title}</h3>
                 <p className="company">{j.company}</p>
@@ -77,6 +76,7 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
                   ) : (
                     <Link className="save apply" href={`/apply?job=${j.id}`}>Apply</Link>
                   ))}
+                {canApply && <Link className="match-link" href={`/ai-tools?tool=match&job=${j.id}`}>AI match %</Link>}
                 <span className="muted">{j.posted}</span>
               </div>
             </li>

@@ -6,6 +6,7 @@ import Navbar from "../../components/Navbar";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { categories, statusLabels } from "../../lib/data";
+import Dashboard from "../../components/Dashboard";
 
 const jobCategories = categories.filter((c) => c.id !== "all");
 const jobTypes = ["Full-time", "Part-time", "Contract", "Internship", "Remote"];
@@ -418,9 +419,9 @@ function TeamTab({ me }) {
 
 export default function Admin() {
   const { ready, configured, user, isStaff, isAdmin } = useAuth();
-  const [tab, setTab] = useState("jobs");
+  const [tab, setTab] = useState("overview");
   const [jobFilter, setJobFilter] = useState(null);
-  const tabs = [["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
+  const tabs = [["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
 
   let body;
   if (!configured) {
@@ -445,7 +446,9 @@ export default function Admin() {
             </button>
           ))}
         </div>
-        {tab === "team" && isAdmin ? (
+        {tab === "overview" ? (
+          <Dashboard />
+        ) : tab === "team" && isAdmin ? (
           <TeamTab me={user.id} />
         ) : tab === "applications" ? (
           <ApplicationsTab jobFilter={jobFilter} setJobFilter={setJobFilter} />

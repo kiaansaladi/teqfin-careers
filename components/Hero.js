@@ -34,7 +34,7 @@ export default function Hero({ counts, q, loc, onQChange, onLocChange, onSearch,
             <li>Get skill gap analysis</li>
             <li>Receive certification suggestions</li>
           </ul>
-          <a className="btn primary small" href="#assistant">Try AI Job Match</a>
+          <a className="btn primary small" href="/ai-tools?tool=match">Try AI Job Match</a>
         </aside>
       </div>
 

@@ -15,6 +15,9 @@ Run these files in Supabase > SQL Editor, in order:
 2. `supabase/02_accounts_and_roles.sql` (accounts, roles, team job management)
 3. `supabase/03_saved_jobs_and_applications.sql` (saved jobs, applications, private CV storage)
 4. `supabase/04_visa_and_job_links.sql` (UAE visa sponsored flag, link to the original job posting)
+5. `supabase/05_ai_and_dashboard.sql` (AI tools daily limit, team dashboard numbers)
+
+`supabase/demo_jobs.sql` holds 30 made-up demo jobs.
 
 In Supabase > Authentication > URL Configuration, set Site URL to the live site address and add `https://<your-site>/**` under Redirect URLs, so email links go to the live site.
 
@@ -28,3 +31,6 @@ Then create your own account on the website and make it admin by running, in the
 
 ## Content
 Certifications and Resources pages are written in `lib/content.js`.
+
+## AI tools
+`/ai-tools` calls `app/api/ai/route.js`, which uses Vercel AI Gateway (model set in `lib/aiTools.js`). On Vercel no key is needed; locally set `AI_GATEWAY_API_KEY`. Each signed-in person can run 20 AI requests a day.
