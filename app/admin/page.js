@@ -8,6 +8,7 @@ import { useAuth } from "../../lib/auth";
 import { categories, statusLabels } from "../../lib/data";
 import Dashboard from "../../components/Dashboard";
 import TasksTab from "../../components/TasksTab";
+import OutreachTab from "../../components/OutreachTab";
 import "../team.css";
 import { jobPath } from "../../lib/jobs";
 
@@ -427,12 +428,12 @@ export default function Admin() {
   const { ready, configured, user, isStaff, isAdmin } = useAuth();
   const [tab, setTabState] = useState("tasks");
   const [jobFilter, setJobFilter] = useState(null);
-  const tabs = [["tasks", "Tasks"], ["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
+  const tabs = [["tasks", "Tasks"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
 
   // Keep the open tab in the address (e.g. /admin#jobs) so a reload or a shared link opens the same tab.
   useEffect(() => {
     const fromHash = window.location.hash.slice(1);
-    if (["tasks", "overview", "jobs", "applications", "team"].includes(fromHash)) setTabState(fromHash);
+    if (["tasks", "outreach", "overview", "jobs", "applications", "team"].includes(fromHash)) setTabState(fromHash);
   }, []);
   function setTab(id) {
     setTabState(id);
@@ -465,6 +466,8 @@ export default function Admin() {
         </div>
         {tab === "tasks" ? (
           <TasksTab me={user.id} isAdmin={isAdmin} />
+        ) : tab === "outreach" ? (
+          <OutreachTab me={user.id} isAdmin={isAdmin} />
         ) : tab === "overview" ? (
           <Dashboard />
         ) : tab === "team" && isAdmin ? (
