@@ -53,7 +53,27 @@ function Match({ initialJob }) {
   const [jobs, setJobs] = useState([]);
   const [jobId, setJobId] = useState(initialJob || "");
   const [cv, setCv] = useState("");
+  const [pdf, setPdf] = useState(null); // { name, base64 }
+  const [fileError, setFileError] = useState("");
+  const [dragging, setDragging] = useState(false);
   const { busy, error, result, run } = useRun();
+
+  function takeFile(file) {
+    setFileError("");
+    if (!file) return;
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      setFileError("Please choose a PDF file.");
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      setFileError("That PDF is too big. Please use a file under 3 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setPdf({ name: file.name, base64: String(reader.result).split(",")[1] });
+    reader.onerror = () => setFileError("Could not read that file.");
+    reader.readAsDataURL(file);
+  }
 
   useEffect(() => {
     supabase
@@ -69,7 +89,7 @@ function Match({ initialJob }) {
 
   return (
     <>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); run({ tool: "match", jobId: Number(jobId), cv }); }}>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); run(pdf ? { tool: "match", jobId: Number(jobId), cvFile: pdf.base64 } : { tool: "match", jobId: Number(jobId), cv }); }}>
         <label>
           Job
           <select required value={jobId} onChange={(e) => setJobId(e.target.value)}>
@@ -77,10 +97,35 @@ function Match({ initialJob }) {
             {jobs.map((j) => <option key={j.id} value={j.id}>{j.title} · {j.company}</option>)}
           </select>
         </label>
-        <label>
-          <span>Your CV <span className="muted">(paste the text)</span></span>
-          <textarea required rows={10} value={cv} onChange={(e) => setCv(e.target.value)} placeholder="Paste your CV here: experience, skills, certifications…" />
-        </label>
+        <div
+          className={dragging ? "dropzone on" : "dropzone"}
+          onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setDragging(false); takeFile(e.dataTransfer.files?.[0]); }}
+        >
+          {pdf ? (
+            <p>
+              <strong>📄 {pdf.name}</strong>{" "}
+              <button type="button" className="link danger" onClick={() => setPdf(null)}>Remove</button>
+            </p>
+          ) : (
+            <>
+              <p><strong>Drag your CV (PDF) here</strong></p>
+              <label className="btn outline small dark file-btn">
+                or choose a file
+                <input type="file" accept="application/pdf,.pdf" onChange={(e) => takeFile(e.target.files?.[0])} />
+              </label>
+              <p className="muted">PDF, up to 3 MB</p>
+            </>
+          )}
+        </div>
+        {fileError && <p className="error" role="alert">{fileError}</p>}
+        {!pdf && (
+          <label>
+            <span>Or paste your CV text</span>
+            <textarea rows={8} value={cv} onChange={(e) => setCv(e.target.value)} placeholder="Experience, skills, certifications…" />
+          </label>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary" disabled={busy}>{busy ? "Checking your match…" : "Get my match score"}</button>
       </form>
