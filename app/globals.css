@@ -298,3 +298,7 @@ a { color: inherit; text-decoration: none; }
   .nav-actions { gap: 6px; }
   .nav-actions .btn.small { padding: 8px 11px; }
 }
+.dropzone { border: 2px dashed #cbbdff; border-radius: 12px; padding: 22px; text-align: center; display: grid; gap: 8px; justify-items: center; background: #faf8ff; }
+.dropzone.on { border-color: var(--purple); background: #efeaff; }
+.file-btn { position: relative; cursor: pointer; font-weight: 600 !important; display: inline-block !important; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

@@ -48,7 +48,16 @@ export async function POST(req) {
   // 3. Gather the inputs.
   const input = { ...body };
   if (body.tool === "match") {
-    if (!body.cv || String(body.cv).trim().length < 40) return json({ error: "Please paste your CV (at least a few lines)." }, 400);
+    if (body.cvFile) {
+      // A PDF sent as base64: check it really is a PDF and not too big (about 3 MB).
+      const b64 = String(body.cvFile);
+      if (b64.length > 4_000_000) return json({ error: "That PDF is too big. Please use a file under 3 MB." }, 400);
+      const bytes = Buffer.from(b64, "base64");
+      if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") return json({ error: "Please upload a PDF file." }, 400);
+      input.cvPdf = bytes;
+    } else if (!body.cv || String(body.cv).trim().length < 40) {
+      return json({ error: "Please paste your CV or drop in a PDF." }, 400);
+    }
     const { data: job } = await supabase
       .from("jobs")
       .select("title, company, location, category, skills, description, status")
@@ -68,7 +77,19 @@ export async function POST(req) {
     const { output } = await generateText({
       model: MODEL,
       output: Output.object({ schema: tool.schema }),
-      prompt: tool.prompt(input),
+      ...(input.cvPdf
+        ? {
+            messages: [
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: tool.prompt({ ...input, cv: "(The candidate's CV is the attached PDF.)" }) },
+                  { type: "file", data: input.cvPdf, mediaType: "application/pdf" },
+                ],
+              },
+            ],
+          }
+        : { prompt: tool.prompt(input) }),
       maxOutputTokens: 1500,
     });
     return json({ result: output });
