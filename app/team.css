@@ -1,0 +1,25 @@
+/* Team workspace: task board and outreach tracker in the Team dashboard. */
+.task-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 14px; }
+.task-filters select, .task-side select, .task-note-edit textarea {
+  font: inherit; color: var(--ink); background: #fff;
+  border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+}
+.task-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.task { display: flex; justify-content: space-between; gap: 16px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: #fff; }
+.task.is-done { background: var(--paper); }
+.task.is-done .task-title { text-decoration: line-through; color: var(--muted); }
+.task-main { min-width: 0; display: grid; gap: 6px; }
+.task-title { font-size: 1rem; overflow-wrap: anywhere; }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: .86rem; color: var(--muted); }
+.task-details, .task-note { margin: 0; font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-side { display: grid; gap: 8px; justify-items: end; align-content: start; flex-shrink: 0; }
+.task-status { font-weight: 600; }
+.task-status.st-in_progress { border-color: #ddd3ff; background: #efeaff; color: var(--purple); }
+.task-status.st-done { border-color: #bfe6cf; background: #e7f6ee; color: #1a7f4b; }
+.task-note-edit { display: grid; gap: 6px; width: min(320px, 100%); }
+.task-note-edit textarea { width: 100%; resize: vertical; }
+@media (max-width: 760px) {
+  .task { flex-direction: column; }
+  .task-side { justify-items: start; }
+  .task-side .row-actions { white-space: normal; }
+}
