@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export default function JobList({ jobs, total, onReset }) {
+export default function JobList({ jobs, total, onReset, source }) {
   const [saved, setSaved] = useState([]);
 
   function toggle(id) {
@@ -15,6 +15,11 @@ export default function JobList({ jobs, total, onReset }) {
         <h2 id="jobs-title">Latest Jobs in UAE &amp; GCC</h2>
         <span className="muted">{jobs.length} of {total}</span>
       </div>
+      <p className={source === "database" ? "src ok" : "src"}>
+        {source === "database" && "Data source: Supabase database"}
+        {source === "sample" && "Data source: sample data in the code (Supabase not connected)"}
+        {source === "error" && "Data source: sample data (Supabase could not be read, see the browser console)"}
+      </p>
 
       {jobs.length === 0 ? (
         <div className="empty">
