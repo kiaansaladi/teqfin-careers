@@ -9,6 +9,7 @@ import { categories, statusLabels } from "../../lib/data";
 import Dashboard from "../../components/Dashboard";
 import TasksTab from "../../components/TasksTab";
 import OutreachTab from "../../components/OutreachTab";
+import WeeklyReport from "../../components/WeeklyReport";
 import HomeSummary from "../../components/HomeSummary";
 import "../team.css";
 import { jobPath } from "../../lib/jobs";
@@ -429,12 +430,12 @@ export default function Admin() {
   const { ready, configured, user, profile, isStaff, isAdmin } = useAuth();
   const [tab, setTabState] = useState("tasks");
   const [jobFilter, setJobFilter] = useState(null);
-  const tabs = [["tasks", "Tasks"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
+  const tabs = [["tasks", "Tasks"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["report", "Weekly report"], ["team", "Team"]] : [])];
 
   // Keep the open tab in the address (e.g. /admin#jobs) so a reload or a shared link opens the same tab.
   useEffect(() => {
     const fromHash = window.location.hash.slice(1);
-    if (["tasks", "outreach", "overview", "jobs", "applications", "team"].includes(fromHash)) setTabState(fromHash);
+    if (["tasks", "outreach", "overview", "jobs", "applications", "report", "team"].includes(fromHash)) setTabState(fromHash);
   }, []);
   function setTab(id) {
     setTabState(id);
@@ -472,6 +473,8 @@ export default function Admin() {
           <OutreachTab me={user.id} isAdmin={isAdmin} />
         ) : tab === "overview" ? (
           <Dashboard />
+        ) : tab === "report" && isAdmin ? (
+          <WeeklyReport />
         ) : tab === "team" && isAdmin ? (
           <TeamTab me={user.id} />
         ) : tab === "applications" ? (
@@ -488,7 +491,7 @@ export default function Admin() {
       <Navbar />
       <main className="page wide">
         <section className="panel">
-          <p className="muted"><Link href="/">← Back to the website</Link></p>
+          <p className="muted admin-back"><Link href="/">← Back to the website</Link></p>
           <h1 className="page-title">Team dashboard</h1>
           {body}
         </section>
