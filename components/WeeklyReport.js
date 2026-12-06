@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { isLate } from "../lib/workday";
 
 const DAY = 24 * 60 * 60 * 1000;
 const REPLY_OUTCOMES = ["replied", "interested", "meeting"];
@@ -52,7 +53,9 @@ export default function WeeklyReport() {
       supabase.from("outreach_activity").select("company_id, kind, outcome, created_by, happened_on").gte("happened_on", fromDay).lte("happened_on", lastDay),
       supabase.from("outreach_companies").select("id", { count: "exact", head: true }).gte("created_at", from).lt("created_at", to),
       supabase.from("applications").select("id", { count: "exact", head: true }).gte("created_at", from).lt("created_at", to),
-    ]).then(([team, tasks, acts, newCompanies, apps]) => {
+      supabase.from("daily_reports").select("user_id, hours").gte("report_date", fromDay).lte("report_date", lastDay),
+      supabase.from("attendance").select("user_id, tz, check_in_at").gte("work_date", fromDay).lte("work_date", lastDay),
+    ]).then(([team, tasks, acts, newCompanies, apps, reports, attendance]) => {
       if (cancelled) return;
       const err = team.error || tasks.error || acts.error;
       if (err) {
@@ -69,6 +72,9 @@ export default function WeeklyReport() {
         acts: acts.data || [],
         newCompanies: newCompanies.error ? null : newCompanies.count,
         apps: apps.error ? null : apps.count,
+        // null when the daily report / check-in step (supabase/14_...) has not been run yet
+        reports: reports.error ? null : reports.data || [],
+        attendance: attendance.error ? null : attendance.data || [],
       });
     });
     return () => {
@@ -83,7 +89,7 @@ export default function WeeklyReport() {
     const today = isoDay(new Date());
     const people = {};
     const row = (id) =>
-      (people[id || "none"] ||= { id, done: [], open: 0, overdue: 0, contacts: 0, companies: new Set(), replies: 0 });
+      (people[id || "none"] ||= { id, done: [], open: 0, overdue: 0, contacts: 0, companies: new Set(), replies: 0, reports: 0, hours: 0, daysIn: 0, late: 0 });
     data.team.forEach((p) => row(p.id));
 
     for (const t of data.tasks) {
@@ -106,6 +112,16 @@ export default function WeeklyReport() {
         r.replies += 1;
         repliedCompanies.add(a.company_id);
       }
+    }
+    for (const r of data.reports || []) {
+      const p = row(r.user_id);
+      p.reports += 1;
+      p.hours += Number(r.hours || 0);
+    }
+    for (const a of data.attendance || []) {
+      const p = row(a.user_id);
+      p.daysIn += 1;
+      if (isLate(a.check_in_at, a.tz)) p.late += 1;
     }
     const byId = Object.fromEntries(data.team.map((p) => [p.id, p]));
     const rows = Object.values(people)
@@ -165,6 +181,8 @@ export default function WeeklyReport() {
                 <tr>
                   <th>Team member</th><th>Tasks finished</th><th>Open now</th><th>Overdue now</th>
                   <th>Contacts made</th><th>Companies</th><th>Replies</th>
+                  {data.reports && <><th>Daily reports</th><th>Hours reported</th></>}
+                  {data.attendance && <><th>Days checked in</th><th>Late</th></>}
                 </tr>
               </thead>
               <tbody>
@@ -182,6 +200,8 @@ export default function WeeklyReport() {
                     <td>{r.contacts}</td>
                     <td>{r.companies}</td>
                     <td>{r.replies}</td>
+                    {data.reports && <><td>{r.reports}</td><td>{Math.round(r.hours * 10) / 10}</td></>}
+                    {data.attendance && <><td>{r.daysIn}</td><td>{r.late > 0 ? <span className="badge st-rejected">{r.late}</span> : 0}</td></>}
                   </tr>
                 ))}
               </tbody>
