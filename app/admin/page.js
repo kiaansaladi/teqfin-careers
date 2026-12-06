@@ -423,9 +423,19 @@ function TeamTab({ me }) {
 
 export default function Admin() {
   const { ready, configured, user, isStaff, isAdmin } = useAuth();
-  const [tab, setTab] = useState("overview");
+  const [tab, setTabState] = useState("overview");
   const [jobFilter, setJobFilter] = useState(null);
   const tabs = [["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
+
+  // Keep the open tab in the address (e.g. /admin#jobs) so a reload or a shared link opens the same tab.
+  useEffect(() => {
+    const fromHash = window.location.hash.slice(1);
+    if (["overview", "jobs", "applications", "team"].includes(fromHash)) setTabState(fromHash);
+  }, []);
+  function setTab(id) {
+    setTabState(id);
+    window.history.replaceState(null, "", id === "overview" ? "/admin" : `/admin#${id}`);
+  }
 
   let body;
   if (!configured) {
@@ -433,11 +443,12 @@ export default function Admin() {
   } else if (!ready) {
     body = <p className="muted">Loading…</p>;
   } else if (!user) {
-    body = <p className="notice">Please <Link href="/signin">sign in</Link> with your team account.</p>;
+    body = <p className="notice">Please <Link href="/signin?next=/admin">sign in</Link> with your team account.</p>;
   } else if (!isStaff) {
     body = (
       <p className="notice">
-        This page is for the TEQFIN team. Your account is not set as staff yet: ask an admin to give you access.
+        This page is for the TEQFIN team. Your account ({user.email}) is not set as staff yet: ask an admin
+        to give you access in Team dashboard → Team, then reload this page.
       </p>
     );
   } else {

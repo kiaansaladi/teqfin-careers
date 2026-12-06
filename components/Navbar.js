@@ -32,7 +32,7 @@ function Actions({ mobile, onNavigate }) {
   return (
     <>
       {isStaff && (
-        <Link className={"btn primary" + size} href="/admin" onClick={onNavigate}>Manage jobs</Link>
+        <Link className={"btn primary" + size} href="/admin" onClick={onNavigate}>Team dashboard</Link>
       )}
       <Link className={"btn ghost" + size} href="/account" title={`Signed in as ${name}`} onClick={onNavigate}>My account</Link>
       <button

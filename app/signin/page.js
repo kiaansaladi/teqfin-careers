@@ -9,7 +9,8 @@ import { safeNext } from "../../lib/safeNext";
 
 function SignInForm() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get("next"));
+  const rawNext = useSearchParams().get("next");
+  const next = safeNext(rawNext);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,15 +20,23 @@ function SignInForm() {
     e.preventDefault();
     setError("");
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
+      setBusy(false);
       setError(
         error.message === "Email not confirmed"
           ? "Please confirm your email first: open the link we emailed you."
           : "Wrong email or password."
       );
       return;
+    }
+    // Team members who did not ask for a particular page go straight to their dashboard.
+    if (!rawNext) {
+      const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+      if (profile?.role === "staff" || profile?.role === "admin") {
+        router.push("/admin");
+        return;
+      }
     }
     router.push(next);
   }
