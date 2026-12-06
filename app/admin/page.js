@@ -183,7 +183,7 @@ function JobsTab({ onShowApplicants }) {
       {!jobs ? (
         <p className="muted">Loading jobs…</p>
       ) : jobs.length === 0 ? (
-        <p className="muted">No jobs yet. Click “Add job” to post the first one.</p>
+        <p className="muted empty-note">No jobs yet. Click “Add job” to post the first one.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -303,7 +303,7 @@ function ApplicationsTab({ jobFilter, setJobFilter }) {
       {!apps ? (
         <p className="muted">Loading…</p>
       ) : apps.length === 0 ? (
-        <p className="muted">No applications yet.</p>
+        <p className="muted empty-note">No applications yet.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">

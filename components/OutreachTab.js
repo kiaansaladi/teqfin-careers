@@ -384,9 +384,9 @@ export default function OutreachTab({ me, isAdmin }) {
       {!rows ? (
         <p className="muted">Loading companies…</p>
       ) : rows.length === 0 ? (
-        <p className="muted">No companies yet. Click “Add company” to start the list of FinTech and cyber hiring companies.</p>
+        <p className="muted empty-note">No companies yet. Click “Add company” to start the list of FinTech and cyber hiring companies.</p>
       ) : shown.length === 0 ? (
-        <p className="muted">No companies match these filters.</p>
+        <p className="muted empty-note">No companies match these filters.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">

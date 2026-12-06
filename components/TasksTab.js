@@ -256,7 +256,7 @@ export default function TasksTab({ me, isAdmin }) {
       {!tasks ? (
         <p className="muted">Loading tasks…</p>
       ) : shown.length === 0 ? (
-        <p className="muted">
+        <p className="muted empty-note">
           {view === "mine"
             ? showDone ? "You have no tasks yet." : "Nothing open for you right now. 🎉"
             : "No tasks here yet. Click “Add task” to add one."}

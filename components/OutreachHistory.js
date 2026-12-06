@@ -158,7 +158,7 @@ export default function OutreachHistory({ company, me, isAdmin, byId, onClose })
       {!rows ? (
         <p className="muted">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="muted">Nothing logged yet. Use the form above after each call, email or meeting.</p>
+        <p className="muted empty-note">Nothing logged yet. Use the form above after each call, email or meeting.</p>
       ) : (
         <ol className="history-list">
           {rows.map((r) => (
