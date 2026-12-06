@@ -291,7 +291,7 @@ a { color: inherit; text-decoration: none; }
 .filter-bar .link { justify-self: start; padding: 8px 0; }
 .filter-note { grid-column: 1 / -1; font-size: .8rem; }
 .certs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.certs span:not(.sr) { font-size: .72rem; font-weight: 700; background: #fff4e5; color: #8a5300; border: 1px solid #f3d19c; border-radius: 6px; padding: 1px 7px; }
+.certs span:not(.sr) { font-size: .78rem; font-weight: 600; background: #efeaff; color: #5b35d5; border: 1px solid #ddd3ff; border-radius: 6px; padding: 2px 8px; }
 .tags .mode-remote { background: #e3f0ff; border-color: #bcd6f7; color: #1f5fbf; }
 .tags .mode-hybrid { background: #efeaff; border-color: #ddd3ff; color: var(--purple); }
 .cert-picker { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; display: grid; gap: 10px; margin: 0; }
@@ -660,3 +660,13 @@ body > main { flex: 1 0 auto; width: 100%; }
 /* "Ghost" buttons are white-on-dark; on white panels give them a visible outline */
 .panel .btn.ghost, .page .btn.ghost { color: var(--ink); border-color: #d6d9ea; background: #fff; }
 .panel .btn.ghost:hover, .page .btn.ghost:hover { color: var(--purple); border-color: #cbbdff; background: #f7f4ff; }
+
+/* Job filters on phones: two per row, bigger tap targets, 16px text so iPhones don't zoom in */
+@media (max-width: 760px) {
+  .filter-bar { grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+  .filter-bar label:first-child { grid-column: 1 / -1; }
+  .filter-bar select { font-size: 16px; min-height: 44px; }
+  .filter-bar .link { grid-column: 1 / -1; min-height: 44px; }
+  .alert-cta .btn { width: 100%; min-height: 44px; }
+  .cert-picker-group .check { min-height: 32px; }
+}
