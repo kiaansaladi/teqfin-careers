@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { categories } from "../lib/data";
 
-export default function Hero({ counts, onSearch, active, onCategory }) {
-  const [q, setQ] = useState("");
-  const [loc, setLoc] = useState("");
-
+// The search inputs are controlled by the page, so resetting search there clears them too.
+export default function Hero({ counts, q, loc, onQChange, onLocChange, onSearch, active, onCategory }) {
   function submit(e) {
     e.preventDefault();
     onSearch(q, loc);
@@ -47,7 +44,7 @@ export default function Hero({ counts, onSearch, active, onCategory }) {
           <input
             type="text"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => onQChange(e.target.value)}
             placeholder="Job title, skills or keywords (e.g., SOC Analyst, FinTech Developer)"
           />
         </label>
@@ -56,7 +53,7 @@ export default function Hero({ counts, onSearch, active, onCategory }) {
           <input
             type="text"
             value={loc}
-            onChange={(e) => setLoc(e.target.value)}
+            onChange={(e) => onLocChange(e.target.value)}
             placeholder="City (e.g., Dubai)"
           />
         </label>
