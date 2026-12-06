@@ -97,7 +97,7 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
       <FilterBar filters={filters} onFilter={onFilter} onClearFilters={onClearFilters} />
       {source === "database" && <AlertButton key={JSON.stringify(alertFilters)} filters={alertFilters} />}
       {source === "error" && (
-        <p className="src">Showing sample jobs: the live job list could not be loaded right now.</p>
+        <p className="src">The job list could not be loaded right now. Please refresh the page in a minute.</p>
       )}
 
       {featured.length > 0 && (
