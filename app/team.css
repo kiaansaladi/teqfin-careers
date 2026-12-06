@@ -44,6 +44,16 @@
 @media (max-width: 900px) { .outreach-summary { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 760px) { .task-filters input[type="search"] { min-width: 0; width: 100%; } }
 
+/* Outreach history */
+.history-form { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin: 10px 0 20px; background: var(--paper); }
+.follow-up-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.follow-up-row label { flex: 0 1 240px; }
+.quick-dates { display: flex; gap: 4px; padding-bottom: 8px; }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.history-list li { display: flex; gap: 12px; border-left: 3px solid var(--line); padding-left: 12px; }
+.history-icon { font-size: 1.2rem; line-height: 1.4; }
+.history-line, .history-note { margin: 0; }
+.history-note { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
 /* Home summary strip */
 .home-summary { margin-bottom: 18px; }
 .home-hello { font-weight: 600; margin: 0 0 10px; }
