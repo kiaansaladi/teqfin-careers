@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMyJobs } from "../lib/useMyJobs";
 import { logoStyle, initials } from "../lib/data";
+import { jobPath } from "../lib/jobs";
 
 export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany }) {
   const { saved, applied, toggleSaved: toggle } = useMyJobs();
@@ -41,7 +42,7 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
             <li key={j.id} className="job">
               <div className="job-icon" aria-hidden="true" style={logoStyle(j.company)}>{initials(j.company)}</div>
               <div className="job-body">
-                <h3>{j.title}</h3>
+                <h3><Link className="job-link" href={jobPath(j)}>{j.title}</Link></h3>
                 <p className="company">{j.company}</p>
                 <p className="tags">
                   <span>{j.location}</span>
