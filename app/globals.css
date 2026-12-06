@@ -319,3 +319,33 @@ a { color: inherit; text-decoration: none; }
 .cert-picker-group { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 .cert-picker-group p { width: 100%; font-size: .8rem; font-weight: 600; }
 .cert-picker .check { font-weight: 400; }
+/* Job pages (/jobs/12-penetration-tester) */
+.job-link:hover { color: var(--purple); text-decoration: underline; }
+.job-page { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.job-page .crumbs { grid-column: 1 / -1; font-size: .92rem; }
+.job-detail { padding: 28px; display: grid; gap: 22px; }
+.job-detail-head { display: grid; grid-template-columns: 64px 1fr; gap: 16px; align-items: start; }
+.job-icon.big { width: 64px; height: 64px; border-radius: 14px; font-size: 1.2rem; }
+.job-detail h1 { font-size: 1.6rem; line-height: 1.2; margin-bottom: 4px; }
+.job-detail .company a { color: var(--purple); font-weight: 600; }
+.job-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.job-actions .btn.on { background: var(--purple); color: #fff; }
+.applied.big { font-size: 1rem; padding: 12px 4px; }
+.job-section h2 { font-size: 1.05rem; margin-bottom: 10px; }
+.job-text { white-space: pre-line; }
+.skill-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.skill-chips li { font-size: .85rem; background: #efeaff; color: var(--purple); border-radius: 999px; padding: 4px 12px; font-weight: 600; }
+.posted { border-top: 1px solid var(--line); padding-top: 14px; }
+.share-panel { display: grid; gap: 10px; position: sticky; top: 80px; }
+.share { display: flex; flex-wrap: wrap; gap: 8px; }
+.share-btn { font: inherit; font-size: .88rem; font-weight: 600; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.page .share-btn { color: var(--purple); }
+.share-btn:hover { border-color: var(--purple); color: var(--purple); }
+.share-url { width: 100%; font-size: .78rem; word-break: break-all; }
+@media (max-width: 900px) {
+  .job-page { grid-template-columns: 1fr; }
+  .share-panel { position: static; }
+  .job-detail { padding: 20px; }
+  .job-detail-head { grid-template-columns: 48px 1fr; }
+  .job-icon.big { width: 48px; height: 48px; font-size: 1rem; }
+}
