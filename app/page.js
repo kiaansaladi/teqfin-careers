@@ -41,8 +41,9 @@ function HomeContent() {
     const load = (cols) =>
       supabase.from("jobs").select(cols).eq("status", "published").order("created_at", { ascending: false });
     (async () => {
-      let { data, error } = await load(`${base}, visa_sponsored, apply_url`);
-      // Database set up before these columns existed (04_visa_jobs.sql not run yet): load without it.
+      let { data, error } = await load(`${base}, visa_sponsored, apply_url, featured`);
+      // Database set up before the newer columns existed (12_featured_jobs.sql or 04_visa_jobs.sql not run yet).
+      if (error?.code === "42703") ({ data, error } = await load(`${base}, visa_sponsored, apply_url`));
       if (error?.code === "42703") ({ data, error } = await load(base));
       if (error) {
         console.error("Could not load jobs:", error.message);
@@ -77,6 +78,12 @@ function HomeContent() {
       return true;
     });
   }, [jobs, category, query, location, visaOnly, company]);
+
+  // Big cards on top: the jobs the team marked as Featured (up to 6), or else the 3 newest.
+  // Only shown while nobody is searching or filtering, so results stay easy to read.
+  const picked = useMemo(() => jobs.filter((j) => j.featured).slice(0, 6), [jobs]);
+  const browsing = visible.length === jobs.length && category === "all" && !query && !location && !visaOnly && !company;
+  const featured = !browsing || jobs.length < 6 ? [] : picked.length ? picked : jobs.slice(0, 3);
 
   function reset() {
     setCategory("all");
@@ -123,6 +130,8 @@ function HomeContent() {
             onVisaOnly={(on) => setLinkFilter("visa", on ? "1" : "")}
             company={company}
             onClearCompany={() => setLinkFilter("company", "")}
+            featured={featured}
+            featuredIsPicked={picked.length > 0}
           />
           <Assistant />
           <Audience />

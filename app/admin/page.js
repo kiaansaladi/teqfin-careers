@@ -28,9 +28,10 @@ const emptyJob = {
   status: "published",
   visa_sponsored: false,
   apply_url: "",
+  featured: false,
 };
 
-function JobForm({ initial, onSaved, onCancel }) {
+function JobForm({ initial, onSaved, onCancel, canFeature }) {
   const [job, setJob] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +53,8 @@ function JobForm({ initial, onSaved, onCancel }) {
       status: job.status,
       visa_sponsored: !!job.visa_sponsored,
       apply_url: job.apply_url.trim() || null,
+      // Only sent once 12_featured_jobs.sql has added the column.
+      ...(canFeature ? { featured: !!job.featured } : {}),
     };
     const query = job.id
       ? supabase.from("jobs").update({ ...row, updated_at: new Date().toISOString() }).eq("id", job.id)
@@ -101,6 +104,13 @@ function JobForm({ initial, onSaved, onCancel }) {
         <input type="checkbox" checked={!!job.visa_sponsored} onChange={(e) => setJob({ ...job, visa_sponsored: e.target.checked })} />
         Employer sponsors the UAE work visa (shows under “UAE Visa Jobs”)
       </label>
+      <label className="check">
+        <input type="checkbox" disabled={!canFeature} checked={!!job.featured} onChange={(e) => setJob({ ...job, featured: e.target.checked })} />
+        <span>
+          Featured job (shown in the big “Featured jobs” row at the top of the job list)
+          {!canFeature && <span className="muted"> Not switched on yet: run 12_featured_jobs.sql in Supabase first.</span>}
+        </span>
+      </label>
       <label>
         Visibility
         <select value={job.status} onChange={set("status")}>
@@ -122,15 +132,35 @@ function JobsTab({ onShowApplicants }) {
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // false until 12_featured_jobs.sql has been run on this database
+  const [canFeature, setCanFeature] = useState(false);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("jobs")
-      .select("id, title, company, location, type, salary, category, skills, description, status, visa_sponsored, apply_url, created_at, applications(count)")
-      .order("created_at", { ascending: false });
+    const cols = "id, title, company, location, type, salary, category, skills, description, status, visa_sponsored, apply_url, created_at, applications(count)";
+    const query = (c) => supabase.from("jobs").select(c).order("created_at", { ascending: false });
+    let { data, error } = await query(`${cols}, featured`);
+    let featureOn = !error;
+    if (error?.code === "42703") {
+      featureOn = false;
+      ({ data, error } = await query(cols));
+    }
     if (error) setError(error.message);
-    else setJobs(data);
+    else {
+      setJobs(data);
+      setCanFeature(featureOn);
+    }
   }, []);
+
+  async function toggleFeatured(j) {
+    setError("");
+    const featured = !j.featured;
+    const { error } = await supabase.from("jobs").update({ featured, updated_at: new Date().toISOString() }).eq("id", j.id);
+    if (error) setError(error.message);
+    else {
+      setMessage(featured ? `"${j.title}" is now a featured job.` : `"${j.title}" is no longer featured.`);
+      load();
+    }
+  }
 
   useEffect(() => {
     load();
@@ -162,6 +192,7 @@ function JobsTab({ onShowApplicants }) {
     return (
       <JobForm
         initial={editing}
+        canFeature={canFeature}
         onCancel={() => setEditing(null)}
         onSaved={(msg) => {
           setEditing(null);
@@ -193,7 +224,7 @@ function JobsTab({ onShowApplicants }) {
             <tbody>
               {jobs.map((j) => (
                 <tr key={j.id}>
-                  <td><strong>{j.title}</strong><br /><span className="muted">{j.company}</span></td>
+                  <td><strong>{j.title}</strong>{j.featured && <span className="badge featured-badge">★ Featured</span>}<br /><span className="muted">{j.company}</span></td>
                   <td>{j.location}</td>
                   <td><span className={j.status === "published" ? "badge ok" : "badge"}>{j.status === "published" ? "Published" : "Draft"}</span></td>
                   <td>
@@ -212,11 +243,15 @@ function JobsTab({ onShowApplicants }) {
                         salary: j.salary || "",
                         description: j.description || "",
                         apply_url: j.apply_url || "",
+                        featured: !!j.featured,
                         skills: (j.skills || []).join(", "),
                       });
                     }}>Edit</button>
                     {j.status === "published" && (
                       <Link className="link" href={jobPath(j)} target="_blank">View</Link>
+                    )}
+                    {canFeature && (
+                      <button className="link" onClick={() => toggleFeatured(j)}>{j.featured ? "Unfeature" : "Feature"}</button>
                     )}
                     <button className="link" onClick={() => toggleStatus(j)}>{j.status === "published" ? "Hide" : "Publish"}</button>
                     <button className="link danger" onClick={() => remove(j)}>Delete</button>
