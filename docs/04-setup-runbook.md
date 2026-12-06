@@ -60,6 +60,9 @@ In **Vercel → project teqfin-careers → Settings → Environment Variables**:
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase's public ("anon") key. Safe to be seen by browsers, because the database rules protect the data | Supabase → Project Settings → API |
 | `ANTHROPIC_API_KEY` | The secret key for the Claude API. Stays on the server only. **Not added yet** | Anthropic Console → API Keys |
 
+Each Supabase variable is set **twice**: the **Production** value points at the live project and the
+**Preview** value points at the test project. See [The test database](09-test-database.md).
+
 Rules:
 
 - Never put the Supabase **service_role** key in Vercel or anywhere in the website. It bypasses all security.
