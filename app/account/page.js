@@ -6,7 +6,80 @@ import Navbar from "../../components/Navbar";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { useMyJobs } from "../../lib/useMyJobs";
-import { statusLabels } from "../../lib/data";
+import { statusLabels, categories } from "../../lib/data";
+import { describeAlert } from "../../lib/filters";
+
+const catLabels = Object.fromEntries(categories.map((c) => [c.id, c.label]));
+
+function filtersToLink(f) {
+  const p = new URLSearchParams();
+  ["cert", "level", "mode", "smin", "smax"].forEach((k) => f[k] && p.set(k, f[k]));
+  if (f.visa) p.set("visa", "1");
+  const qs = p.toString();
+  return `/${qs ? `?${qs}` : ""}#jobs`;
+}
+
+function JobAlerts() {
+  const [alerts, setAlerts] = useState(null);
+  const [error, setError] = useState("");
+
+  async function load() {
+    const { data, error } = await supabase
+      .from("job_alerts")
+      .select("id, filters, frequency, created_at")
+      .order("created_at", { ascending: false });
+    if (error) {
+      // Table not there yet (07_job_alerts.sql not run): hide the section.
+      if (error.code === "42P01" || error.code === "PGRST205") return setAlerts(false);
+      return setError(error.message);
+    }
+    setAlerts(data);
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function setFrequency(a, frequency) {
+    const { error } = await supabase.from("job_alerts").update({ frequency }).eq("id", a.id);
+    if (error) setError(error.message);
+    else load();
+  }
+
+  async function remove(a) {
+    const { error } = await supabase.from("job_alerts").delete().eq("id", a.id);
+    if (error) setError(error.message);
+    else load();
+  }
+
+  if (alerts === false) return null;
+  return (
+    <section className="panel" id="alerts">
+      <h2>Job alerts</h2>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!alerts ? (
+        <p className="muted">Loading…</p>
+      ) : alerts.length === 0 ? (
+        <p className="muted">No alerts yet. On the <Link href="/#jobs">jobs list</Link>, pick your filters and click “Email me new jobs like these”.</p>
+      ) : (
+        <ul className="saved-list">
+          {alerts.map((a) => (
+            <li key={a.id}>
+              <div><strong><Link href={filtersToLink(a.filters)}>{describeAlert(a.filters, catLabels)}</Link></strong></div>
+              <div className="row-actions">
+                <select aria-label="How often" value={a.frequency} onChange={(e) => setFrequency(a, e.target.value)}>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                </select>
+                <button className="link danger" onClick={() => remove(a)}>Delete</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 
 function MyApplications() {
@@ -152,6 +225,7 @@ export default function Account() {
       <div className="account-grid">
         <MyApplications />
         <SavedJobs />
+        <JobAlerts />
         <Profile />
       </div>
     );
