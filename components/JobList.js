@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMyJobs } from "../lib/useMyJobs";
 
-export default function JobList({ jobs, total, onReset, source }) {
+export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany }) {
   const { saved, applied, toggleSaved: toggle } = useMyJobs();
   const canApply = source === "database";
 
@@ -12,6 +12,18 @@ export default function JobList({ jobs, total, onReset, source }) {
       <div className="panel-head">
         <h2 id="jobs-title">Latest Jobs in UAE &amp; GCC</h2>
         <span className="muted">{jobs.length} of {total}</span>
+      </div>
+      <div className="job-filters">
+        <label className="check">
+          <input type="checkbox" checked={visaOnly} onChange={(e) => onVisaOnly(e.target.checked)} />
+          UAE visa sponsored only
+        </label>
+        {company && (
+          <span className="chip">
+            Company: {company}
+            <button aria-label={`Show all companies`} onClick={onClearCompany}>×</button>
+          </span>
+        )}
       </div>
       <p className={source === "database" ? "src ok" : "src"}>
         {source === "database" && "Data source: Supabase database"}
@@ -35,7 +47,8 @@ export default function JobList({ jobs, total, onReset, source }) {
                 <p className="tags">
                   <span>{j.location}</span>
                   <span>{j.type}</span>
-                  <span>{j.salary}</span>
+                  {j.salary && <span>{j.salary}</span>}
+                  {j.visa_sponsored && <span className="visa">Visa sponsored</span>}
                 </p>
                 <p className="skills">{j.skills.join(" · ")}</p>
                 {j.description && (
@@ -55,7 +68,11 @@ export default function JobList({ jobs, total, onReset, source }) {
                   {saved.includes(j.id) ? "Saved" : "Save"}
                 </button>
                 {canApply &&
-                  (applied.includes(j.id) ? (
+                  (j.apply_url ? (
+                    <a className="save apply" href={j.apply_url} target="_blank" rel="noopener noreferrer" title="Apply on the company’s website">
+                      Apply <span className="ext" aria-hidden="true">↗</span>
+                    </a>
+                  ) : applied.includes(j.id) ? (
                     <span className="applied">Applied ✓</span>
                   ) : (
                     <Link className="save apply" href={`/apply?job=${j.id}`}>Apply</Link>

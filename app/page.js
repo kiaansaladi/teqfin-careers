@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "../components/Navbar";
 import Hero from "../components/Hero";
 import JobList from "../components/JobList";
@@ -18,7 +19,13 @@ function timeAgo(iso) {
   return `${Math.round(hrs / 24)}d ago`;
 }
 
-export default function Home() {
+function HomeContent() {
+  const router = useRouter();
+  const params = useSearchParams();
+  // Filters that can come from a link, e.g. /?visa=1 or /?company=Example%20Cyber%20Labs
+  const visaOnly = params.get("visa") === "1";
+  const company = params.get("company") || "";
+
   const [jobs, setJobs] = useState(sampleJobs);
   const [source, setSource] = useState("sample"); // sample | database | error
   const [category, setCategory] = useState("all");
@@ -30,20 +37,21 @@ export default function Home() {
 
   useEffect(() => {
     if (!supabase) return; // keys missing: keep sample data
-    supabase
-      .from("jobs")
-      .select("id, title, company, location, type, salary, category, skills, description, created_at")
-      .eq("status", "published")
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (error) {
-          console.error("Could not load jobs:", error.message);
-          setSource("error");
-          return;
-        }
-        setJobs(data.map((j) => ({ ...j, skills: j.skills || [], posted: timeAgo(j.created_at) })));
-        setSource("database");
-      });
+    const base = "id, title, company, location, type, salary, category, skills, description, created_at";
+    const load = (cols) =>
+      supabase.from("jobs").select(cols).eq("status", "published").order("created_at", { ascending: false });
+    (async () => {
+      let { data, error } = await load(`${base}, visa_sponsored, apply_url`);
+      // Database set up before these columns existed (04_visa_jobs.sql not run yet): load without it.
+      if (error?.code === "42703") ({ data, error } = await load(base));
+      if (error) {
+        console.error("Could not load jobs:", error.message);
+        setSource("error");
+        return;
+      }
+      setJobs(data.map((j) => ({ ...j, skills: j.skills || [], posted: timeAgo(j.created_at) })));
+      setSource("database");
+    })();
   }, []);
 
   const counts = useMemo(() => {
@@ -58,6 +66,8 @@ export default function Home() {
     const q = query.trim().toLowerCase();
     const l = location.trim().toLowerCase();
     return jobs.filter((j) => {
+      if (visaOnly && !j.visa_sponsored) return false;
+      if (company && j.company !== company) return false;
       if (category !== "all" && j.category !== category) return false;
       if (l && !j.location.toLowerCase().includes(l)) return false;
       if (q) {
@@ -66,7 +76,7 @@ export default function Home() {
       }
       return true;
     });
-  }, [jobs, category, query, location]);
+  }, [jobs, category, query, location, visaOnly, company]);
 
   function reset() {
     setCategory("all");
@@ -74,6 +84,15 @@ export default function Home() {
     setLocation("");
     setDraftQuery("");
     setDraftLocation("");
+    if (visaOnly || company) router.replace("/#jobs", { scroll: false });
+  }
+
+  function setLinkFilter(name, value) {
+    const next = new URLSearchParams(params.toString());
+    if (value) next.set(name, value);
+    else next.delete(name);
+    const qs = next.toString();
+    router.replace(`/${qs ? `?${qs}` : ""}#jobs`, { scroll: false });
   }
 
   return (
@@ -95,12 +114,29 @@ export default function Home() {
           }}
         />
         <div className="grid">
-          <JobList jobs={visible} total={jobs.length} onReset={reset} source={source} />
+          <JobList
+            jobs={visible}
+            total={jobs.length}
+            onReset={reset}
+            source={source}
+            visaOnly={visaOnly}
+            onVisaOnly={(on) => setLinkFilter("visa", on ? "1" : "")}
+            company={company}
+            onClearCompany={() => setLinkFilter("company", "")}
+          />
           <Assistant />
           <Audience />
         </div>
       </main>
       <Footer />
     </>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense>
+      <HomeContent />
+    </Suspense>
   );
 }

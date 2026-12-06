@@ -13,7 +13,7 @@ export default function Hero({ counts, q, loc, onQChange, onLocChange, onSearch,
     <section className="hero" id="top">
       <div className="hero-inner">
         <div className="hero-copy">
-          <span className="pill">UAE&apos;s tech career platform (test build)</span>
+          <span className="pill">UAE&apos;s tech career platform</span>
           <h1>
             Find IT, Cybersecurity &amp; FinTech Jobs in <span className="accent">UAE</span>
           </h1>
@@ -23,7 +23,7 @@ export default function Hero({ counts, q, loc, onQChange, onLocChange, onSearch,
           </p>
           <div className="hero-cta">
             <a className="btn primary" href="#jobs">Find Jobs</a>
-            <a className="btn outline" href="#employers">Post a Job</a>
+            <a className="btn outline" href="/?visa=1#jobs">UAE Visa Jobs</a>
           </div>
         </div>
 

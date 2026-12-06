@@ -6,21 +6,21 @@ export default function Audience() {
       <section className="panel" id="seekers" aria-labelledby="seeker-title">
         <h2 id="seeker-title">For Job Seekers</h2>
         <ul className="checks">
-          <li>Create a professional profile</li>
-          <li>Get AI-enabled job recommendations</li>
-          <li>Access UAE hiring insights</li>
+          <li>Create a free account</li>
+          <li>Save jobs and apply with your CV</li>
+          <li>Follow your applications in one place</li>
         </ul>
         <Link className="btn outline small dark" href="/signup">Register as Job Seeker</Link>
       </section>
 
-      <section className="panel" id="employers" aria-labelledby="employer-title">
-        <h2 id="employer-title">For Employers</h2>
+      <section className="panel" id="curated" aria-labelledby="curated-title">
+        <h2 id="curated-title">Every job hand-picked</h2>
         <ul className="checks">
-          <li>Post jobs to a targeted tech talent pool</li>
-          <li>Use AI to screen and shortlist candidates</li>
-          <li>Access domain-skilled talent</li>
+          <li>Our team finds roles from UAE and GCC employers</li>
+          <li>Only IT, cybersecurity and FinTech roles</li>
+          <li>Checked before it goes live, so no spam or fake ads</li>
         </ul>
-        <button className="btn outline small dark" disabled>Register as Employer (coming soon)</button>
+        <Link className="btn outline small dark" href="/companies">See companies hiring</Link>
       </section>
     </div>
   );

@@ -6,11 +6,11 @@ import { useAuth } from "../lib/auth";
 
 const links = [
   { label: "Jobs", href: "/#jobs" },
-  { label: "Companies", href: "/#employers" },
-  { label: "Certifications", href: "/#assistant" },
+  { label: "Companies", href: "/companies" },
+  { label: "Certifications", href: "/certifications" },
   { label: "AI Career Tools", href: "/#assistant" },
-  { label: "Resources", href: "/#footer" },
-  { label: "UAE Visa Jobs", href: "/#jobs" },
+  { label: "Resources", href: "/resources" },
+  { label: "UAE Visa Jobs", href: "/?visa=1#jobs" },
 ];
 
 function Actions({ mobile, onNavigate }) {
@@ -64,9 +64,9 @@ export default function Navbar() {
 
         <nav className={open ? "nav-links open" : "nav-links"} aria-label="Main">
           {links.map((l) => (
-            <a key={l.label} href={l.href} onClick={() => setOpen(false)}>
+            <Link key={l.label} href={l.href} onClick={() => setOpen(false)}>
               {l.label}
-            </a>
+            </Link>
           ))}
           <div className="nav-actions-mobile">
             <Actions mobile onNavigate={() => setOpen(false)} />
