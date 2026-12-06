@@ -1,9 +1,23 @@
-# TEQFIN Careers (test build)
+# TEQFIN Careers
 
-AI job portal for IT, Cybersecurity and FinTech jobs in the UAE and GCC.
-This version uses sample data only: no database, login or AI yet.
+Job portal for IT, Cybersecurity and FinTech jobs in the UAE and GCC.
+Without Supabase keys the site shows sample jobs and accounts are switched off.
 
 ## Run on your computer
 1. `npm install`
-2. `npm run dev`
-3. Open http://localhost:3000
+2. Copy `.env.example` to `.env.local` and fill in your Supabase keys (optional)
+3. `npm run dev`
+4. Open http://localhost:3000
+
+## Database setup (Supabase)
+Run these files in Supabase > SQL Editor, in order:
+1. `supabase/schema.sql` (jobs table and sample jobs)
+2. `supabase/02_accounts_and_roles.sql` (accounts, roles, team job management)
+
+Then create your own account on the website and make it admin by running, in the SQL Editor:
+`update public.profiles set role = 'admin' where email = 'you@example.com';`
+
+## Roles
+- **Job seeker**: everyone who signs up.
+- **Staff**: can add, edit, hide and delete jobs at `/admin`.
+- **Admin**: staff, plus can make other accounts staff or admin (Team tab at `/admin`).

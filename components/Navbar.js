@@ -1,15 +1,52 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useAuth } from "../lib/auth";
 
 const links = [
-  { label: "Jobs", href: "#jobs" },
-  { label: "Companies", href: "#employers" },
-  { label: "Certifications", href: "#assistant" },
-  { label: "AI Career Tools", href: "#assistant" },
-  { label: "Resources", href: "#footer" },
-  { label: "UAE Visa Jobs", href: "#jobs" },
+  { label: "Jobs", href: "/#jobs" },
+  { label: "Companies", href: "/#employers" },
+  { label: "Certifications", href: "/#assistant" },
+  { label: "AI Career Tools", href: "/#assistant" },
+  { label: "Resources", href: "/#footer" },
+  { label: "UAE Visa Jobs", href: "/#jobs" },
 ];
+
+function Actions({ mobile, onNavigate }) {
+  const { ready, user, profile, isStaff, signOut } = useAuth();
+  const size = mobile ? "" : " small";
+
+  if (!ready) return null;
+
+  if (!user) {
+    return (
+      <>
+        <Link className={"btn ghost" + size} href="/signin" onClick={onNavigate}>Sign In</Link>
+        <Link className={"btn primary" + size} href="/signup" onClick={onNavigate}>Create Account</Link>
+      </>
+    );
+  }
+
+  const name = profile?.full_name || user.email;
+  return (
+    <>
+      {isStaff && (
+        <Link className={"btn primary" + size} href="/admin" onClick={onNavigate}>Manage jobs</Link>
+      )}
+      <span className="nav-user" title={user.email}>{name}</span>
+      <button
+        className={"btn ghost" + size}
+        onClick={() => {
+          onNavigate?.();
+          signOut();
+        }}
+      >
+        Sign Out
+      </button>
+    </>
+  );
+}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -17,13 +54,13 @@ export default function Navbar() {
   return (
     <header className="nav">
       <div className="nav-inner">
-        <a href="#top" className="brand" aria-label="TEQFIN Careers home">
+        <Link href="/" className="brand" aria-label="TEQFIN Careers home">
           <span className="brand-mark" aria-hidden="true">T</span>
           <span>
             <strong>TEQFIN</strong> Careers
             <small>IT · Cybersecurity · FinTech | UAE</small>
           </span>
-        </a>
+        </Link>
 
         <nav className={open ? "nav-links open" : "nav-links"} aria-label="Main">
           {links.map((l) => (
@@ -32,14 +69,12 @@ export default function Navbar() {
             </a>
           ))}
           <div className="nav-actions-mobile">
-            <a className="btn ghost" href="#seekers">Sign In</a>
-            <a className="btn primary" href="#seekers">Create Account</a>
+            <Actions mobile onNavigate={() => setOpen(false)} />
           </div>
         </nav>
 
         <div className="nav-actions">
-          <a className="btn ghost small" href="#seekers">Sign In</a>
-          <a className="btn primary small" href="#seekers">Create Account</a>
+          <Actions />
         </div>
 
         <button
