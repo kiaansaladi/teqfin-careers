@@ -5,7 +5,7 @@ import Link from "next/link";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { supabase } from "../../lib/supabase";
-import { jobs as sampleJobs, categories } from "../../lib/data";
+import { jobs as sampleJobs, categories, logoStyle, initials } from "../../lib/data";
 
 const catLabel = Object.fromEntries(categories.map((c) => [c.id, c.label]));
 
@@ -59,7 +59,7 @@ export default function Companies() {
             {companies.map((c) => (
               <li key={c.name}>
                 <Link className="panel company-card" href={`/?company=${encodeURIComponent(c.name)}#jobs`}>
-                  <div className="job-icon" aria-hidden="true">{c.name.charAt(0)}</div>
+                  <div className="job-icon" aria-hidden="true" style={logoStyle(c.name)}>{initials(c.name)}</div>
                   <div>
                     <h2>{c.name}</h2>
                     <p className="muted">{[...c.locations].join(", ")}</p>

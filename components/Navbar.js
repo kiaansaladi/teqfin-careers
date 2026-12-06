@@ -8,7 +8,7 @@ const links = [
   { label: "Jobs", href: "/#jobs" },
   { label: "Companies", href: "/companies" },
   { label: "Certifications", href: "/certifications" },
-  { label: "AI Career Tools", href: "/#assistant" },
+  { label: "AI Career Tools", href: "/ai-tools" },
   { label: "Resources", href: "/resources" },
   { label: "UAE Visa Jobs", href: "/?visa=1#jobs" },
 ];

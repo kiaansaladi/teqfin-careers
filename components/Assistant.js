@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { assistantTools } from "../lib/data";
 
 export default function Assistant() {
@@ -9,12 +10,14 @@ export default function Assistant() {
       </div>
       <ul className="tool-list">
         {assistantTools.map((t) => (
-          <li key={t.title} className="tool">
-            <div>
-              <h3>{t.title}</h3>
-              <p>{t.text}</p>
-            </div>
-            <span className="soon">Coming soon</span>
+          <li key={t.title}>
+            <Link className="tool" href={`/ai-tools?tool=${t.id}`}>
+              <div>
+                <h3>{t.title}</h3>
+                <p>{t.text}</p>
+              </div>
+              <span className="soon">Try it →</span>
+            </Link>
           </li>
         ))}
       </ul>
