@@ -1,5 +1,7 @@
 # TEQFIN Careers
 
+**Team guide:** plain-language docs for the team are in [`docs/`](docs/README.md).
+
 Job portal for IT, Cybersecurity and FinTech jobs in the UAE and GCC.
 Without Supabase keys the site shows sample jobs and accounts are switched off.
 
