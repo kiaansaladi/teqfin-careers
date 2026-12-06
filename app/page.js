@@ -145,6 +145,7 @@ function HomeContent() {
             company={company}
             onClearCompany={() => setLinkFilter("company", "")}
             filters={filters}
+            alertFilters={{ ...filters, category, q: query, location, visa: visaOnly }}
             onFilter={(name, value) => setLinkFilter(name, value ? String(value) : "")}
             onClearFilters={() => {
               const next = new URLSearchParams(params.toString());

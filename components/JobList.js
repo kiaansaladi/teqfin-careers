@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMyJobs } from "../lib/useMyJobs";
+import AlertButton from "./AlertButton";
 import { logoStyle, initials } from "../lib/data";
 import { CERTIFICATIONS, SENIORITY, WORK_MODES, SALARY_STEPS, labelFor, salaryRange } from "../lib/filters";
 import { jobPath } from "../lib/jobs";
@@ -61,7 +62,7 @@ function FilterBar({ filters, onFilter, onClearFilters }) {
   );
 }
 
-export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany, filters, onFilter, onClearFilters }) {
+export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany, filters, onFilter, onClearFilters, alertFilters }) {
   const { saved, applied, toggleSaved: toggle } = useMyJobs();
   const canApply = source === "database";
 
@@ -84,6 +85,7 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
         )}
       </div>
       <FilterBar filters={filters} onFilter={onFilter} onClearFilters={onClearFilters} />
+      {source === "database" && <AlertButton key={JSON.stringify(alertFilters)} filters={alertFilters} />}
       {source === "error" && (
         <p className="src">Showing sample jobs: the live job list could not be loaded right now.</p>
       )}
