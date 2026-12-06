@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { logoStyle, initials } from "../lib/data";
 import { jobPath } from "../lib/jobs";
+import { SENIORITY, WORK_MODES } from "../lib/filters";
 
-// Labels for the optional job details (filled in once the job filters database step has been run).
-const WORK_STYLE = { "on-site": "On-site", hybrid: "Hybrid", remote: "Remote" };
-const LEVEL = { junior: "Junior", mid: "Mid-level", senior: "Senior", lead: "Lead", manager: "Manager", head: "Head of", ciso: "CISO / Director" };
+// Labels for the optional job details (filled in once 06_job_filters.sql has been run).
+const WORK_STYLE = Object.fromEntries(WORK_MODES.map((m) => [m.id, m.label]));
+const LEVEL = Object.fromEntries(SENIORITY.map((l) => [l.id, l.short]));
 
 // "AED 15,000 – 25,000" as written by the team, or built from the AED numbers if only those are set.
 function salaryText(j) {

@@ -7,6 +7,7 @@ import Footer from "../../../components/Footer";
 import JobActions from "../../../components/JobActions";
 import ShareButtons from "../../../components/ShareButtons";
 import { logoStyle, initials } from "../../../lib/data";
+import { SENIORITY, WORK_MODES, labelFor, salaryRange } from "../../../lib/filters";
 import {
   getPublishedJob,
   idFromSlug,
@@ -80,8 +81,10 @@ export default async function JobPage({ params }) {
               </p>
               <p className="tags">
                 <span>{job.location}</span>
+                {job.work_mode && <span className={`mode-${job.work_mode}`}>{labelFor(WORK_MODES, job.work_mode)}</span>}
                 <span>{job.type}</span>
-                {job.salary && <span>{job.salary}</span>}
+                {job.seniority && <span>{labelFor(SENIORITY, job.seniority)}</span>}
+                {job.salary ? <span>{job.salary}</span> : salaryRange(job) && <span>{salaryRange(job)}</span>}
                 {job.category && <span>{categoryLabel(job.category)}</span>}
                 {job.visa_sponsored && <span className="visa">Visa sponsored</span>}
               </p>
@@ -96,6 +99,13 @@ export default async function JobPage({ params }) {
               <ul className="skill-chips">
                 {job.skills.map((s) => <li key={s}>{s}</li>)}
               </ul>
+            </section>
+          )}
+
+          {job.certifications?.length > 0 && (
+            <section className="job-section">
+              <h2>Required certifications</h2>
+              <p className="certs">{job.certifications.map((c) => <span key={c}>{c}</span>)}</p>
             </section>
           )}
 

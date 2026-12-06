@@ -3,12 +3,70 @@
 import { useEffect, useState } from "react";
 import { useMyJobs } from "../lib/useMyJobs";
 import JobCard from "./JobCard";
+import AlertButton from "./AlertButton";
+import { CERTIFICATIONS, SENIORITY, WORK_MODES, SALARY_STEPS } from "../lib/filters";
 
 const PAGE = 9; // cards shown before "Show more"
 
+const k = (n) => `${n / 1000}k`;
+
+function FilterBar({ filters, onFilter, onClearFilters }) {
+  const active = filters.cert || filters.level || filters.mode || filters.smin || filters.smax;
+  return (
+    <div className="filter-bar" role="group" aria-label="Filter jobs">
+      <label>
+        <span>Certification</span>
+        <select value={filters.cert} onChange={(e) => onFilter("cert", e.target.value)}>
+          <option value="">Any</option>
+          {CERTIFICATIONS.map((g) => (
+            <optgroup key={g.group} label={g.group}>
+              {g.items.map((c) => <option key={c} value={c}>{c}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>Seniority</span>
+        <select value={filters.level} onChange={(e) => onFilter("level", e.target.value)}>
+          <option value="">Any level</option>
+          {SENIORITY.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Work style</span>
+        <select value={filters.mode} onChange={(e) => onFilter("mode", e.target.value)}>
+          <option value="">Any</option>
+          {WORK_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Salary from <small>(AED/month)</small></span>
+        <select value={filters.smin || ""} onChange={(e) => onFilter("smin", e.target.value)}>
+          <option value="">Any</option>
+          {SALARY_STEPS.filter((n) => !filters.smax || n <= filters.smax).map((n) => <option key={n} value={n}>{k(n)}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Salary to <small>(AED/month)</small></span>
+        <select value={filters.smax || ""} onChange={(e) => onFilter("smax", e.target.value)}>
+          <option value="">Any</option>
+          {SALARY_STEPS.filter((n) => !filters.smin || n >= filters.smin).map((n) => <option key={n} value={n}>{k(n)}</option>)}
+        </select>
+      </label>
+      {active ? (
+        <button className="link" onClick={onClearFilters}>Clear filters</button>
+      ) : null}
+      {(filters.smin || filters.smax) ? (
+        <p className="muted filter-note">Salary filter shows jobs with a salary in AED only.</p>
+      ) : null}
+    </div>
+  );
+}
+
+
 // featured: big cards on top (only when nobody is searching or filtering).
 // featuredIsPicked: true when the team marked them as Featured, false when they are just the newest jobs.
-export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany, featured = [], featuredIsPicked = false }) {
+export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany, featured = [], featuredIsPicked = false, filters, onFilter, onClearFilters, alertFilters }) {
   const { saved, toggleSaved: toggle } = useMyJobs();
   const [shown, setShown] = useState(PAGE);
   // Start from the first page again whenever the search or filters change.
@@ -34,6 +92,8 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
           </span>
         )}
       </div>
+      <FilterBar filters={filters} onFilter={onFilter} onClearFilters={onClearFilters} />
+      {source === "database" && <AlertButton key={JSON.stringify(alertFilters)} filters={alertFilters} />}
       {source === "error" && (
         <p className="src">Showing sample jobs: the live job list could not be loaded right now.</p>
       )}
