@@ -10,6 +10,7 @@ import Audience from "../components/Audience";
 import Footer from "../components/Footer";
 import { jobs as sampleJobs, categories } from "../lib/data";
 import { supabase } from "../lib/supabase";
+import { salaryMatches } from "../lib/filters";
 
 function timeAgo(iso) {
   const mins = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -25,6 +26,15 @@ function HomeContent() {
   // Filters that can come from a link, e.g. /?visa=1 or /?company=Example%20Cyber%20Labs
   const visaOnly = params.get("visa") === "1";
   const company = params.get("company") || "";
+  // New filters, also kept in the link so a filtered list can be shared:
+  // /?cert=CISSP&level=senior&mode=remote&smin=20000&smax=40000
+  const filters = {
+    cert: params.get("cert") || "",
+    level: params.get("level") || "",
+    mode: params.get("mode") || "",
+    smin: Number(params.get("smin")) || 0,
+    smax: Number(params.get("smax")) || 0,
+  };
 
   const [jobs, setJobs] = useState(sampleJobs);
   const [source, setSource] = useState("sample"); // sample | database | error
@@ -41,15 +51,20 @@ function HomeContent() {
     const load = (cols) =>
       supabase.from("jobs").select(cols).eq("status", "published").order("created_at", { ascending: false });
     (async () => {
-      let { data, error } = await load(`${base}, visa_sponsored, apply_url`);
-      // Database set up before these columns existed (04_visa_jobs.sql not run yet): load without it.
+      let { data, error } = await load(
+        `${base}, visa_sponsored, apply_url, certifications, salary_min, salary_max, seniority, work_mode`
+      );
+      // Database set up before the newer columns existed (06_job_filters.sql or 04_visa_jobs.sql not run yet).
+      if (error?.code === "42703") ({ data, error } = await load(`${base}, visa_sponsored, apply_url`));
       if (error?.code === "42703") ({ data, error } = await load(base));
       if (error) {
         console.error("Could not load jobs:", error.message);
         setSource("error");
         return;
       }
-      setJobs(data.map((j) => ({ ...j, skills: j.skills || [], posted: timeAgo(j.created_at) })));
+      setJobs(
+        data.map((j) => ({ ...j, skills: j.skills || [], certifications: j.certifications || [], posted: timeAgo(j.created_at) }))
+      );
       setSource("database");
     })();
   }, []);
@@ -68,15 +83,21 @@ function HomeContent() {
     return jobs.filter((j) => {
       if (visaOnly && !j.visa_sponsored) return false;
       if (company && j.company !== company) return false;
+      if (filters.cert && !(j.certifications || []).includes(filters.cert)) return false;
+      if (filters.level && j.seniority !== filters.level) return false;
+      if (filters.mode && j.work_mode !== filters.mode) return false;
+      if (!salaryMatches(j, filters.smin, filters.smax)) return false;
       if (category !== "all" && j.category !== category) return false;
       if (l && !j.location.toLowerCase().includes(l)) return false;
       if (q) {
-        const hay = `${j.title} ${j.company} ${j.skills.join(" ")}`.toLowerCase();
+        const hay = `${j.title} ${j.company} ${j.skills.join(" ")} ${(j.certifications || []).join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [jobs, category, query, location, visaOnly, company]);
+  }, [jobs, category, query, location, visaOnly, company, filters.cert, filters.level, filters.mode, filters.smin, filters.smax]);
+
+  const anyLinkFilter = visaOnly || company || filters.cert || filters.level || filters.mode || filters.smin || filters.smax;
 
   function reset() {
     setCategory("all");
@@ -84,7 +105,7 @@ function HomeContent() {
     setLocation("");
     setDraftQuery("");
     setDraftLocation("");
-    if (visaOnly || company) router.replace("/#jobs", { scroll: false });
+    if (anyLinkFilter) router.replace("/#jobs", { scroll: false });
   }
 
   function setLinkFilter(name, value) {
@@ -123,6 +144,14 @@ function HomeContent() {
             onVisaOnly={(on) => setLinkFilter("visa", on ? "1" : "")}
             company={company}
             onClearCompany={() => setLinkFilter("company", "")}
+            filters={filters}
+            onFilter={(name, value) => setLinkFilter(name, value ? String(value) : "")}
+            onClearFilters={() => {
+              const next = new URLSearchParams(params.toString());
+              ["cert", "level", "mode", "smin", "smax"].forEach((k) => next.delete(k));
+              const qs = next.toString();
+              router.replace(`/${qs ? `?${qs}` : ""}#jobs`, { scroll: false });
+            }}
           />
           <Assistant />
           <Audience />

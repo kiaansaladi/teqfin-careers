@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { categories, statusLabels } from "../../lib/data";
 import Dashboard from "../../components/Dashboard";
+import { CERTIFICATIONS, ALL_CERTIFICATIONS, SENIORITY, WORK_MODES } from "../../lib/filters";
 
 const jobCategories = categories.filter((c) => c.id !== "all");
 const jobTypes = ["Full-time", "Part-time", "Contract", "Internship", "Remote"];
@@ -22,7 +23,23 @@ const emptyJob = {
   status: "published",
   visa_sponsored: false,
   apply_url: "",
+  salary_min: "",
+  salary_max: "",
+  seniority: "",
+  work_mode: "",
+  certifications: [],
+  other_certs: "",
 };
+
+// Database not updated yet (supabase/06_job_filters.sql not run): column missing.
+const isMissingColumn = (error) => error?.code === "42703" || error?.code === "PGRST204";
+const FILTER_SQL_HINT =
+  "The database is missing the new filter fields. Ask the admin to run supabase/06_job_filters.sql first.";
+
+function toWholeNumber(v) {
+  const n = Number(String(v).replace(/[^\d.]/g, ""));
+  return String(v).trim() && Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
 
 function JobForm({ initial, onSaved, onCancel }) {
   const [job, setJob] = useState(initial);
@@ -33,6 +50,13 @@ function JobForm({ initial, onSaved, onCancel }) {
   async function submit(e) {
     e.preventDefault();
     setError("");
+    const salary_min = toWholeNumber(job.salary_min);
+    const salary_max = toWholeNumber(job.salary_max);
+    if (salary_min && salary_max && salary_min > salary_max) {
+      setError("The minimum salary is higher than the maximum. Please check the two numbers.");
+      return;
+    }
+    const otherCerts = job.other_certs.split(",").map((c) => c.trim()).filter(Boolean);
     setBusy(true);
     const row = {
       title: job.title.trim(),
@@ -46,13 +70,19 @@ function JobForm({ initial, onSaved, onCancel }) {
       status: job.status,
       visa_sponsored: !!job.visa_sponsored,
       apply_url: job.apply_url.trim() || null,
+      salary_min,
+      salary_max,
+      seniority: job.seniority || null,
+      work_mode: job.work_mode || null,
+      certifications: [...new Set([...job.certifications, ...otherCerts])],
     };
     const query = job.id
       ? supabase.from("jobs").update({ ...row, updated_at: new Date().toISOString() }).eq("id", job.id)
       : supabase.from("jobs").insert(row);
     const { error } = await query;
     setBusy(false);
-    if (error) setError(error.message);
+    if (isMissingColumn(error)) setError(FILTER_SQL_HINT);
+    else if (error) setError(error.message);
     else onSaved(job.id ? "Job updated." : "Job added.");
   }
 
@@ -65,7 +95,33 @@ function JobForm({ initial, onSaved, onCancel }) {
       </div>
       <div className="form-row">
         <label>Location<input required placeholder="e.g. Dubai" value={job.location} onChange={set("location")} /></label>
-        <label>Salary<input placeholder="e.g. AED 15,000 – 22,000" value={job.salary} onChange={set("salary")} /></label>
+        <label><span>Salary text <span className="muted">(shown on the job, any currency)</span></span>
+          <input placeholder="e.g. AED 15,000 – 22,000" value={job.salary} onChange={set("salary")} />
+        </label>
+      </div>
+      <div className="form-row">
+        <label><span>Salary from <span className="muted">(AED per month, for the salary filter)</span></span>
+          <input inputMode="numeric" placeholder="e.g. 15000" value={job.salary_min ?? ""} onChange={set("salary_min")} />
+        </label>
+        <label><span>Salary to <span className="muted">(AED per month)</span></span>
+          <input inputMode="numeric" placeholder="e.g. 22000" value={job.salary_max ?? ""} onChange={set("salary_max")} />
+        </label>
+      </div>
+      <div className="form-row">
+        <label>
+          Seniority
+          <select value={job.seniority || ""} onChange={set("seniority")}>
+            <option value="">Not set</option>
+            {SENIORITY.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select>
+        </label>
+        <label>
+          Work style
+          <select value={job.work_mode || ""} onChange={set("work_mode")}>
+            <option value="">Not set</option>
+            {WORK_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+          </select>
+        </label>
       </div>
       <div className="form-row">
         <label>
@@ -84,6 +140,34 @@ function JobForm({ initial, onSaved, onCancel }) {
       <label><span>Skills <span className="muted">(separate with commas)</span></span>
         <input placeholder="e.g. SIEM, Incident response, Security+" value={job.skills} onChange={set("skills")} />
       </label>
+      <fieldset className="cert-picker">
+        <legend>Required certifications <span className="muted">(tick all that apply)</span></legend>
+        {CERTIFICATIONS.map((g) => (
+          <div key={g.group} className="cert-picker-group">
+            <p className="muted">{g.group}</p>
+            {g.items.map((c) => (
+              <label key={c} className="check">
+                <input
+                  type="checkbox"
+                  checked={job.certifications.includes(c)}
+                  onChange={(e) =>
+                    setJob({
+                      ...job,
+                      certifications: e.target.checked
+                        ? [...job.certifications, c]
+                        : job.certifications.filter((x) => x !== c),
+                    })
+                  }
+                />
+                {c}
+              </label>
+            ))}
+          </div>
+        ))}
+        <label><span>Other certifications <span className="muted">(separate with commas)</span></span>
+          <input placeholder="e.g. NCA ECC, CBUAE" value={job.other_certs} onChange={set("other_certs")} />
+        </label>
+      </fieldset>
       <label>Description
         <textarea rows={6} value={job.description} onChange={set("description")} />
       </label>
@@ -118,10 +202,10 @@ function JobsTab({ onShowApplicants }) {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("jobs")
-      .select("id, title, company, location, type, salary, category, skills, description, status, visa_sponsored, apply_url, created_at, applications(count)")
-      .order("created_at", { ascending: false });
+    const base = "id, title, company, location, type, salary, category, skills, description, status, visa_sponsored, apply_url, created_at, applications(count)";
+    const read = (cols) => supabase.from("jobs").select(cols).order("created_at", { ascending: false });
+    let { data, error } = await read(`${base}, salary_min, salary_max, seniority, work_mode, certifications`);
+    if (isMissingColumn(error)) ({ data, error } = await read(base));
     if (error) setError(error.message);
     else setJobs(data);
   }, []);
@@ -207,6 +291,12 @@ function JobsTab({ onShowApplicants }) {
                         description: j.description || "",
                         apply_url: j.apply_url || "",
                         skills: (j.skills || []).join(", "),
+                        salary_min: j.salary_min ?? "",
+                        salary_max: j.salary_max ?? "",
+                        seniority: j.seniority || "",
+                        work_mode: j.work_mode || "",
+                        certifications: (j.certifications || []).filter((c) => ALL_CERTIFICATIONS.includes(c)),
+                        other_certs: (j.certifications || []).filter((c) => !ALL_CERTIFICATIONS.includes(c)).join(", "),
                       });
                     }}>Edit</button>
                     <button className="link" onClick={() => toggleStatus(j)}>{j.status === "published" ? "Hide" : "Publish"}</button>

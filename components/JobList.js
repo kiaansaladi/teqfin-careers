@@ -3,8 +3,64 @@
 import Link from "next/link";
 import { useMyJobs } from "../lib/useMyJobs";
 import { logoStyle, initials } from "../lib/data";
+import { CERTIFICATIONS, SENIORITY, WORK_MODES, SALARY_STEPS, labelFor, salaryRange } from "../lib/filters";
 
-export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany }) {
+const k = (n) => `${n / 1000}k`;
+
+function FilterBar({ filters, onFilter, onClearFilters }) {
+  const active = filters.cert || filters.level || filters.mode || filters.smin || filters.smax;
+  return (
+    <div className="filter-bar" role="group" aria-label="Filter jobs">
+      <label>
+        <span>Certification</span>
+        <select value={filters.cert} onChange={(e) => onFilter("cert", e.target.value)}>
+          <option value="">Any</option>
+          {CERTIFICATIONS.map((g) => (
+            <optgroup key={g.group} label={g.group}>
+              {g.items.map((c) => <option key={c} value={c}>{c}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>Seniority</span>
+        <select value={filters.level} onChange={(e) => onFilter("level", e.target.value)}>
+          <option value="">Any level</option>
+          {SENIORITY.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Work style</span>
+        <select value={filters.mode} onChange={(e) => onFilter("mode", e.target.value)}>
+          <option value="">Any</option>
+          {WORK_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Salary from <small>(AED/month)</small></span>
+        <select value={filters.smin || ""} onChange={(e) => onFilter("smin", e.target.value)}>
+          <option value="">Any</option>
+          {SALARY_STEPS.filter((n) => !filters.smax || n <= filters.smax).map((n) => <option key={n} value={n}>{k(n)}</option>)}
+        </select>
+      </label>
+      <label>
+        <span>Salary to <small>(AED/month)</small></span>
+        <select value={filters.smax || ""} onChange={(e) => onFilter("smax", e.target.value)}>
+          <option value="">Any</option>
+          {SALARY_STEPS.filter((n) => !filters.smin || n >= filters.smin).map((n) => <option key={n} value={n}>{k(n)}</option>)}
+        </select>
+      </label>
+      {active ? (
+        <button className="link" onClick={onClearFilters}>Clear filters</button>
+      ) : null}
+      {(filters.smin || filters.smax) ? (
+        <p className="muted filter-note">Salary filter shows jobs with a salary in AED only.</p>
+      ) : null}
+    </div>
+  );
+}
+
+export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany, filters, onFilter, onClearFilters }) {
   const { saved, applied, toggleSaved: toggle } = useMyJobs();
   const canApply = source === "database";
 
@@ -26,6 +82,7 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
           </span>
         )}
       </div>
+      <FilterBar filters={filters} onFilter={onFilter} onClearFilters={onClearFilters} />
       {source === "error" && (
         <p className="src">Showing sample jobs: the live job list could not be loaded right now.</p>
       )}
@@ -45,11 +102,16 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
                 <p className="company">{j.company}</p>
                 <p className="tags">
                   <span>{j.location}</span>
+                  {j.work_mode && <span className={`mode-${j.work_mode}`}>{labelFor(WORK_MODES, j.work_mode)}</span>}
                   <span>{j.type}</span>
-                  {j.salary && <span>{j.salary}</span>}
+                  {j.seniority && <span>{labelFor(SENIORITY, j.seniority)}</span>}
+                  {j.salary ? <span>{j.salary}</span> : salaryRange(j) && <span>{salaryRange(j)}</span>}
                   {j.visa_sponsored && <span className="visa">Visa sponsored</span>}
                 </p>
                 <p className="skills">{j.skills.join(" · ")}</p>
+                {j.certifications?.length > 0 && (
+                  <p className="certs"><span className="sr">Required certifications: </span>{j.certifications.map((c) => <span key={c}>{c}</span>)}</p>
+                )}
                 {j.description && (
                   <details className="job-desc">
                     <summary>Job details</summary>

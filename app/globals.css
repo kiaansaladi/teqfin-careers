@@ -302,3 +302,20 @@ a { color: inherit; text-decoration: none; }
 .dropzone.on { border-color: var(--purple); background: #efeaff; }
 .file-btn { position: relative; cursor: pointer; font-weight: 600 !important; display: inline-block !important; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Step 6: certification, seniority, work style and salary filters */
+.filter-bar { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-items: end; margin: 0 0 14px; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.filter-bar label { display: grid; gap: 4px; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.filter-bar small { font-weight: 400; }
+.filter-bar select { font: inherit; font-size: .88rem; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; width: 100%; }
+.filter-bar .link { justify-self: start; padding: 8px 0; }
+.filter-note { grid-column: 1 / -1; font-size: .8rem; }
+.certs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.certs span:not(.sr) { font-size: .72rem; font-weight: 700; background: #fff4e5; color: #8a5300; border: 1px solid #f3d19c; border-radius: 6px; padding: 1px 7px; }
+.tags .mode-remote { background: #e3f0ff; border-color: #bcd6f7; color: #1f5fbf; }
+.tags .mode-hybrid { background: #efeaff; border-color: #ddd3ff; color: var(--purple); }
+.cert-picker { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; display: grid; gap: 10px; margin: 0; }
+.cert-picker legend { font-weight: 600; font-size: .92rem; padding: 0 6px; }
+.cert-picker-group { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.cert-picker-group p { width: 100%; font-size: .8rem; font-weight: 600; }
+.cert-picker .check { font-weight: 400; }
