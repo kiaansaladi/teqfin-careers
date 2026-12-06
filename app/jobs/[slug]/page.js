@@ -22,9 +22,9 @@ import {
 export const dynamic = "force-dynamic";
 
 // The site's own address, e.g. https://teqfin-careers.vercel.app (or the preview address while testing).
-function siteUrl() {
+async function siteUrl() {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
-  const h = headers();
+  const h = await headers();
   const host = h.get("x-forwarded-host") || h.get("host") || "localhost:3000";
   const proto = h.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
@@ -38,8 +38,9 @@ const load = cache(async function load(slug) {
 });
 
 export async function generateMetadata({ params }) {
-  const job = await load(params.slug);
-  const url = siteUrl() + jobPath(job);
+  const { slug } = await params;
+  const job = await load(slug);
+  const url = (await siteUrl()) + jobPath(job);
   const title = `${job.title} at ${job.company}, ${job.location} | TEQFIN Careers`;
   const description = (job.description?.trim() || fallbackDescription(job)).replace(/\s+/g, " ").slice(0, 200);
   return {
@@ -56,12 +57,13 @@ function postedOn(iso) {
 }
 
 export default async function JobPage({ params }) {
-  const job = await load(params.slug);
+  const { slug } = await params;
+  const job = await load(slug);
   const path = jobPath(job);
   // Old or mistyped links (e.g. /jobs/4) go to the job's proper address.
-  if (`/jobs/${params.slug}` !== path) permanentRedirect(path);
+  if (`/jobs/${slug}` !== path) permanentRedirect(path);
 
-  const url = siteUrl() + path;
+  const url = (await siteUrl()) + path;
   const shareText = `${job.title} at ${job.company} (${job.location})`;
 
   return (
