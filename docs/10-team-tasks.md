@@ -31,3 +31,9 @@ Until it is run, the Tasks tab shows a friendly message instead of an error.
 - Draft leave policy, 6-month holiday calendar and work tracking policy
 - Update your LinkedIn profile (one task per person)
 - Build the list of FinTech / cyber hiring companies in India and the UAE, and reach out
+
+## Who can assign tasks
+
+Only admins can give a task to someone else or change who a task is assigned to.
+Staff can add tasks for themselves, and update the status and note on tasks assigned to them.
+This rule needs `supabase/16_admin_only_task_assign.sql` to be run once.
