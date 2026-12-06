@@ -672,3 +672,17 @@ body > main { flex: 1 0 auto; width: 100%; }
 }
 .company-about { font-size: .9rem; margin-top: 4px; }
 .company-nojobs { margin-top: 8px; font-size: .88rem; }
+
+/* Password box with a Show / Hide button, and the "passwords match" hint */
+.password-field { position: relative; display: block; }
+.password-field input { padding-right: 68px !important; }
+.password-toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  font: inherit; font-size: .8rem; font-weight: 600; color: var(--purple);
+  background: none; border: 0; border-radius: 6px; padding: 6px 10px; cursor: pointer;
+}
+.password-toggle:hover { background: #f5f1ff; }
+.password-field.is-invalid input { border-color: #e0807a !important; box-shadow: 0 0 0 3px rgba(179, 38, 30, .12) !important; }
+.field-hint { min-height: 1.2em; font-size: .82rem; font-weight: 500; }
+.field-hint.bad { color: #b3261e; }
+.field-hint.good { color: #1a7f4b; }

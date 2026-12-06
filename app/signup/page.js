@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthShell from "../../components/AuthShell";
+import PasswordInput, { matchMessage } from "../../components/PasswordInput";
 import { supabase } from "../../lib/supabase";
 import { safeNext } from "../../lib/safeNext";
 
@@ -13,6 +14,7 @@ function SignUpForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
@@ -22,6 +24,11 @@ function SignUpForm() {
     setError("");
     if (password.length < 8) {
       setError("Please use a password of at least 8 characters.");
+      return;
+    }
+    if (password !== confirm) {
+      // The red message under "Confirm password" already explains it; just take them there.
+      document.getElementById("confirm-password")?.focus();
       return;
     }
     setBusy(true);
@@ -65,7 +72,22 @@ function SignUpForm() {
         </label>
         <label>
           <span>Password <span className="muted">(at least 8 characters)</span></span>
-          <input type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput autoComplete="new-password" required minLength={8} value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} />
+        </label>
+        <label>
+          Confirm password
+          <PasswordInput
+            autoComplete="new-password"
+            required
+            value={confirm}
+            onChange={(e) => { setConfirm(e.target.value); setError(""); }}
+            id="confirm-password"
+            invalid={!!matchMessage(password, confirm)}
+            aria-describedby="confirm-hint"
+          />
+          <span id="confirm-hint" className={"field-hint" + (matchMessage(password, confirm) ? " bad" : confirm ? " good" : "")} aria-live="polite">
+            {matchMessage(password, confirm) || (confirm ? "Passwords match ✓" : "")}
+          </span>
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn primary" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
