@@ -14,23 +14,16 @@ The live site is used by real job seekers, so every change follows the same step
 5. **If something goes wrong**, Vercel can switch back to the previous version:
    Vercel → Deployments → pick the last good one → **⋯ → Promote to Production** (or "Instant Rollback").
 
-> **Important today:** the preview links currently use the **same live Supabase database** as the real
-> site. Anything you do while testing a preview (adding jobs, applying, changing roles) is real.
-> Use clearly named test jobs, set them to **Draft**, and hide them afterwards.
-
-### Planned: a separate test database
-
-We plan to create a second, free Supabase project used only for testing. Vercel would give preview
-deployments the test project's address and key, and production would keep the live ones
-(Vercel lets you set different environment variable values for "Preview" and "Production").
-Testing would then never touch real data.
+> **Preview links use a separate test database.** Anything you do while testing a preview
+> (sign up, apply, add or delete jobs, change roles) happens in the test database, not on the live site.
+> See [The test database](09-test-database.md). Previews built before 6 Dec 2026 still use live data.
 
 ## Changing the database
 
 - **Never edit the live database directly** (no typing into tables in Supabase's Table Editor, and no
   ad-hoc SQL), except the documented one-line "make the first admin" step.
 - Database changes are written as a new numbered file in `supabase/` (e.g. `06_….sql`), reviewed in a
-  pull request, tried on the test database when we have one, and only then run on live.
+  pull request, tried on the [test database](09-test-database.md) first, and only then run on live.
 - **Ask before any delete**: jobs, accounts, CV files, applications, or whole projects (Supabase or Vercel).
 
 ## Backups
