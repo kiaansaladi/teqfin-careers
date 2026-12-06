@@ -9,6 +9,7 @@ import { categories, statusLabels } from "../../lib/data";
 import Dashboard from "../../components/Dashboard";
 import TasksTab from "../../components/TasksTab";
 import OutreachTab from "../../components/OutreachTab";
+import HomeSummary from "../../components/HomeSummary";
 import "../team.css";
 import { jobPath } from "../../lib/jobs";
 
@@ -425,7 +426,7 @@ function TeamTab({ me }) {
 }
 
 export default function Admin() {
-  const { ready, configured, user, isStaff, isAdmin } = useAuth();
+  const { ready, configured, user, profile, isStaff, isAdmin } = useAuth();
   const [tab, setTabState] = useState("tasks");
   const [jobFilter, setJobFilter] = useState(null);
   const tabs = [["tasks", "Tasks"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
@@ -457,6 +458,7 @@ export default function Admin() {
   } else {
     body = (
       <>
+        <HomeSummary me={user.id} name={profile?.full_name} onGo={setTab} refreshKey={tab} />
         <div className="tabs" role="tablist">
           {tabs.map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
