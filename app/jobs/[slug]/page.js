@@ -40,15 +40,28 @@ const load = cache(async function load(slug) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const job = await load(slug);
-  const url = (await siteUrl()) + jobPath(job);
+  const base = await siteUrl();
+  const url = base + jobPath(job);
   const title = `${job.title} at ${job.company}, ${job.location} | TEQFIN Careers`;
-  const description = (job.description?.trim() || fallbackDescription(job)).replace(/\s+/g, " ").slice(0, 200);
+  // Shown under the title in WhatsApp / LinkedIn previews: salary first, then the start of the description.
+  const salary = job.salary?.trim() || salaryRange(job);
+  // (The automatic description already mentions the salary, so it is only added in front of a written one.)
+  const written = job.description?.trim();
+  const about = (written || fallbackDescription(job)).replace(/\s+/g, " ");
+  const description = (written && salary ? `${salary}. ${about}` : about).slice(0, 200);
+  // The job's own preview picture (title, company, location, salary). A full address, so it also works on preview links.
+  const image = {
+    url: `${url}/share-image`,
+    width: 1200,
+    height: 630,
+    alt: `${job.title} at ${job.company}, ${job.location}${salary ? ` (${salary})` : ""}`,
+  };
   return {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, title, description, siteName: "TEQFIN Careers" },
-    twitter: { card: "summary", title, description },
+    openGraph: { type: "website", url, title, description, siteName: "TEQFIN Careers", images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 
