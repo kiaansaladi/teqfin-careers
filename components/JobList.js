@@ -1,39 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-const STORAGE_KEY = "teqfin:savedJobs";
-
-function readSaved() {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return []; // storage blocked or corrupt value
-  }
-}
+import Link from "next/link";
+import { useMyJobs } from "../lib/useMyJobs";
 
 export default function JobList({ jobs, total, onReset, source }) {
-  // Start empty so the server render and first client render match,
-  // then load from localStorage after mount.
-  const [saved, setSaved] = useState([]);
-
-  useEffect(() => {
-    setSaved(readSaved());
-  }, []);
-
-  function toggle(id) {
-    setSaved((s) => {
-      const next = s.includes(id) ? s.filter((x) => x !== id) : [...s, id];
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {
-        // storage unavailable (private mode, quota): keep in-memory state
-      }
-      return next;
-    });
-  }
+  const { saved, applied, toggleSaved: toggle } = useMyJobs();
+  const canApply = source === "database";
 
   return (
     <section className="panel jobs" id="jobs" aria-labelledby="jobs-title">
@@ -82,6 +54,12 @@ export default function JobList({ jobs, total, onReset, source }) {
                 >
                   {saved.includes(j.id) ? "Saved" : "Save"}
                 </button>
+                {canApply &&
+                  (applied.includes(j.id) ? (
+                    <span className="applied">Applied ✓</span>
+                  ) : (
+                    <Link className="save apply" href={`/apply?job=${j.id}`}>Apply</Link>
+                  ))}
                 <span className="muted">{j.posted}</span>
               </div>
             </li>

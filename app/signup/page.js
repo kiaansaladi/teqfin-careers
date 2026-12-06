@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import AuthShell from "../../components/AuthShell";
 import { supabase } from "../../lib/supabase";
+import { safeNext } from "../../lib/safeNext";
 
-export default function SignUp() {
+function SignUpForm() {
   const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,7 +30,7 @@ export default function SignUp() {
       password,
       options: {
         data: { full_name: name.trim() },
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: window.location.origin + next,
       },
     });
     setBusy(false);
@@ -36,7 +38,7 @@ export default function SignUp() {
       setError(error.message);
       return;
     }
-    if (data.session) router.push("/");
+    if (data.session) router.push(next);
     else setSent(true); // email confirmation is switched on
   }
 
@@ -69,8 +71,16 @@ export default function SignUp() {
         <button className="btn primary" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
       </form>
       <p className="auth-links">
-        <span>Already have an account? <Link href="/signin">Sign in</Link></span>
+        <span>Already have an account? <Link href={next === "/" ? "/signin" : `/signin?next=${encodeURIComponent(next)}`}>Sign in</Link></span>
       </p>
     </AuthShell>
+  );
+}
+
+export default function SignUp() {
+  return (
+    <Suspense>
+      <SignUpForm />
+    </Suspense>
   );
 }
