@@ -110,7 +110,7 @@ function JobForm({ initial, onSaved, onCancel }) {
   );
 }
 
-function JobsTab({ onShowApplicants }) {
+function JobsTab({ onShowApplicants, readOnly }) {
   const [jobs, setJobs] = useState(null);
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
@@ -169,7 +169,9 @@ function JobsTab({ onShowApplicants }) {
     <>
       <div className="panel-head">
         <h2>Jobs {jobs && <span className="muted">({jobs.length})</span>}</h2>
-        <button className="btn primary small" onClick={() => { setMessage(""); setEditing(emptyJob); }}>+ Add job</button>
+        {!readOnly && (
+          <button className="btn primary small" onClick={() => { setMessage(""); setEditing(emptyJob); }}>+ Add job</button>
+        )}
       </div>
       {message && <p className="success" role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
@@ -196,6 +198,10 @@ function JobsTab({ onShowApplicants }) {
                   </td>
                   <td className="muted hide-sm">{new Date(j.created_at).toLocaleDateString()}</td>
                   <td className="row-actions">
+                    {j.apply_url && (
+                      <a className="link" href={j.apply_url} target="_blank" rel="noopener noreferrer">Original ↗</a>
+                    )}
+                    {!readOnly && <>
                     <button className="link" onClick={() => {
                       setMessage("");
                       setEditing({
@@ -210,6 +216,7 @@ function JobsTab({ onShowApplicants }) {
                     }}>Edit</button>
                     <button className="link" onClick={() => toggleStatus(j)}>{j.status === "published" ? "Hide" : "Publish"}</button>
                     <button className="link danger" onClick={() => remove(j)}>Delete</button>
+                    </>}
                   </td>
                 </tr>
               ))}
@@ -221,7 +228,7 @@ function JobsTab({ onShowApplicants }) {
   );
 }
 
-function ApplicationsTab({ jobFilter, setJobFilter }) {
+function ApplicationsTab({ jobFilter, setJobFilter, readOnly }) {
   const [apps, setApps] = useState(null);
   const [jobs, setJobs] = useState([]);
   const [statusFilter, setStatusFilter] = useState("");
@@ -315,9 +322,13 @@ function ApplicationsTab({ jobFilter, setJobFilter }) {
                   <td>{a.jobs?.title}<br /><span className="muted">{a.jobs?.company}</span></td>
                   <td>{a.cv_path ? <button className="link" onClick={() => openCv(a)}>Open CV</button> : <span className="muted">None</span>}</td>
                   <td>
-                    <select aria-label={`Status for ${a.full_name}`} value={a.status} onChange={(e) => setStatus(a, e.target.value)}>
-                      {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                    </select>
+                    {readOnly ? (
+                      <span className={`badge st-${a.status}`}>{statusLabels[a.status]}</span>
+                    ) : (
+                      <select aria-label={`Status for ${a.full_name}`} value={a.status} onChange={(e) => setStatus(a, e.target.value)}>
+                        {Object.entries(statusLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                    )}
                   </td>
                   <td className="muted hide-sm">{new Date(a.created_at).toLocaleDateString()}</td>
                 </tr>
@@ -330,7 +341,7 @@ function ApplicationsTab({ jobFilter, setJobFilter }) {
   );
 }
 
-const roleLabels = { seeker: "Job seeker", staff: "Staff", admin: "Admin" };
+const roleLabels = { seeker: "Job seeker", helpdesk: "Helpdesk (view only)", staff: "Staff", admin: "Admin" };
 
 function TeamTab({ me }) {
   const [people, setPeople] = useState(null);
@@ -373,7 +384,8 @@ function TeamTab({ me }) {
         <h2>Team and accounts</h2>
         <p className="muted">
           To add a team member: ask them to create an account on the website, then find them here and set them to
-          “Staff”. Staff can add, edit and remove jobs. Admins can also manage the team.
+          the right role. Helpdesk can see jobs and applicants but not change them. Staff can also add, edit and
+          remove jobs and update applications. Admins can also manage the team.
         </p>
       </div>
       <label className="form search-people">
@@ -417,7 +429,7 @@ function TeamTab({ me }) {
 }
 
 export default function Admin() {
-  const { ready, configured, user, isStaff, isAdmin } = useAuth();
+  const { ready, configured, user, isTeam, isStaff, isAdmin } = useAuth();
   const [tab, setTab] = useState("jobs");
   const [jobFilter, setJobFilter] = useState(null);
   const tabs = [["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
@@ -429,15 +441,16 @@ export default function Admin() {
     body = <p className="muted">Loading…</p>;
   } else if (!user) {
     body = <p className="notice">Please <Link href="/signin">sign in</Link> with your team account.</p>;
-  } else if (!isStaff) {
+  } else if (!isTeam) {
     body = (
       <p className="notice">
-        This page is for the TEQFIN team. Your account is not set as staff yet: ask an admin to give you access.
+        This page is for the TEQFIN team. Your account does not have team access yet: ask an admin to give you a role.
       </p>
     );
   } else {
     body = (
       <>
+        {!isStaff && <p className="notice view-only">You have view-only (helpdesk) access. Ask an admin if you need to change jobs.</p>}
         <div className="tabs" role="tablist">
           {tabs.map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
@@ -448,9 +461,9 @@ export default function Admin() {
         {tab === "team" && isAdmin ? (
           <TeamTab me={user.id} />
         ) : tab === "applications" ? (
-          <ApplicationsTab jobFilter={jobFilter} setJobFilter={setJobFilter} />
+          <ApplicationsTab jobFilter={jobFilter} setJobFilter={setJobFilter} readOnly={!isStaff} />
         ) : (
-          <JobsTab onShowApplicants={(id) => { setJobFilter(id); setTab("applications"); }} />
+          <JobsTab readOnly={!isStaff} onShowApplicants={(id) => { setJobFilter(id); setTab("applications"); }} />
         )}
       </>
     );

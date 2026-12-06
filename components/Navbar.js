@@ -14,7 +14,7 @@ const links = [
 ];
 
 function Actions({ mobile, onNavigate }) {
-  const { ready, user, profile, isStaff, signOut } = useAuth();
+  const { ready, user, profile, isTeam, signOut } = useAuth();
   const size = mobile ? "" : " small";
 
   if (!ready) return null;
@@ -31,8 +31,8 @@ function Actions({ mobile, onNavigate }) {
   const name = profile?.full_name || user.email;
   return (
     <>
-      {isStaff && (
-        <Link className={"btn primary" + size} href="/admin" onClick={onNavigate}>Manage jobs</Link>
+      {isTeam && (
+        <Link className={"btn primary" + size} href="/admin" onClick={onNavigate}>Team dashboard</Link>
       )}
       <Link className={"btn ghost" + size} href="/account" title={`Signed in as ${name}`} onClick={onNavigate}>My account</Link>
       <button
