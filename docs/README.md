@@ -18,6 +18,7 @@ to read them.
 | [6. Safe way to make changes](06-safe-workflow.md) | Change the site without breaking the live version |
 | [7. Troubleshooting](07-troubleshooting.md) | Fix common problems (emails, sign-in, AI switched off) |
 | [8. Roadmap](08-roadmap.md) | See what we plan to build next |
+| [9. Email job alerts](09-email-alerts.md) | How job alerts work and how to switch them on (Resend) |
 
 ## Words you will see
 
