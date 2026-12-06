@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import OutreachHistory from "./OutreachHistory";
 
 const countries = ["India", "UAE", "Saudi Arabia", "Qatar", "Bahrain", "Kuwait", "Oman", "Other"];
 const sectors = { fintech: "FinTech", cyber: "Cybersecurity", both: "FinTech + Cyber" };
@@ -198,6 +199,7 @@ export default function OutreachTab({ me, isAdmin }) {
   const [rows, setRows] = useState(null);
   const [team, setTeam] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [historyFor, setHistoryFor] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
@@ -280,6 +282,21 @@ export default function OutreachTab({ me, isAdmin }) {
     a.download = `teqfin-outreach-${now}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
+  }
+
+  if (historyFor) {
+    return (
+      <OutreachHistory
+        company={historyFor}
+        me={me}
+        isAdmin={isAdmin}
+        byId={byId}
+        onClose={() => {
+          setHistoryFor(null);
+          load();
+        }}
+      />
+    );
   }
 
   if (editing) {
@@ -412,6 +429,7 @@ export default function OutreachTab({ me, isAdmin }) {
                     </td>
                     <td className="hide-sm">{personName(byId[c.owner]) || <span className="muted">Nobody</span>}</td>
                     <td className="row-actions">
+                      <button className="link" onClick={() => { setMessage(""); setHistoryFor(c); }}>Log contact</button>
                       <button className="link" onClick={() => {
                         setMessage("");
                         const blank = Object.fromEntries(Object.keys(emptyCompany).map((k) => [k, c[k] ?? emptyCompany[k]]));
