@@ -7,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { categories, statusLabels } from "../../lib/data";
 import Dashboard from "../../components/Dashboard";
+import { jobPath } from "../../lib/jobs";
 
 const jobCategories = categories.filter((c) => c.id !== "all");
 const jobTypes = ["Full-time", "Part-time", "Contract", "Internship", "Remote"];
@@ -209,6 +210,9 @@ function JobsTab({ onShowApplicants }) {
                         skills: (j.skills || []).join(", "),
                       });
                     }}>Edit</button>
+                    {j.status === "published" && (
+                      <Link className="link" href={jobPath(j)} target="_blank">View</Link>
+                    )}
                     <button className="link" onClick={() => toggleStatus(j)}>{j.status === "published" ? "Hide" : "Publish"}</button>
                     <button className="link danger" onClick={() => remove(j)}>Delete</button>
                   </td>
