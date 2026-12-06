@@ -34,7 +34,7 @@ function formatDue(due) {
   return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
 
-function TaskForm({ initial, team, onSaved, onCancel }) {
+function TaskForm({ initial, team, me, isAdmin, onSaved, onCancel }) {
   const [task, setTask] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,11 +47,13 @@ function TaskForm({ initial, team, onSaved, onCancel }) {
     const row = {
       title: task.title.trim(),
       details: task.details.trim() || null,
-      assigned_to: task.assigned_to || null,
       due_date: task.due_date || null,
       priority: task.priority,
       status: task.status,
     };
+    // Only admins choose who does a task. Staff add tasks for themselves and can't move them to someone else.
+    if (isAdmin) row.assigned_to = task.assigned_to || null;
+    else if (!task.id) row.assigned_to = me;
     const query = task.id
       ? supabase.from("team_tasks").update(row).eq("id", task.id)
       : supabase.from("team_tasks").insert(row);
@@ -75,10 +77,17 @@ function TaskForm({ initial, team, onSaved, onCancel }) {
       <div className="form-row">
         <label>
           Assigned to
-          <select value={task.assigned_to} onChange={set("assigned_to")}>
-            <option value="">Nobody yet</option>
-            {team.map((p) => <option key={p.id} value={p.id}>{personName(p)}</option>)}
-          </select>
+          {isAdmin ? (
+            <select value={task.assigned_to} onChange={set("assigned_to")}>
+              <option value="">Nobody yet</option>
+              {team.map((p) => <option key={p.id} value={p.id}>{personName(p)}</option>)}
+            </select>
+          ) : (
+            <>
+              <input readOnly value={task.id ? personName(team.find((p) => p.id === task.assigned_to)) : "You"} />
+              <span className="muted small-text">Only admins can assign tasks to other people.</span>
+            </>
+          )}
         </label>
         <label>
           Due date
@@ -212,6 +221,8 @@ export default function TasksTab({ me, isAdmin }) {
       <TaskForm
         initial={editing}
         team={team}
+        me={me}
+        isAdmin={isAdmin}
         onCancel={() => setEditing(null)}
         onSaved={(msg) => {
           setEditing(null);
