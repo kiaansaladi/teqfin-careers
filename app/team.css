@@ -89,3 +89,34 @@
 /* Many dashboard tabs: scroll sideways on small screens instead of squashing. */
 .tabs { overflow-x: auto; scrollbar-width: thin; }
 .tab { white-space: nowrap; }
+
+/* Check-in bar, daily reports, attendance */
+.attendance-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; background: var(--paper);
+}
+.attendance-status .badge { margin-left: 6px; }
+.attendance-note { flex-basis: 100%; margin: 0; font-size: .78rem; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.segmented button { font: inherit; font-size: .85rem; font-weight: 600; border: 0; background: #fff; color: var(--muted); padding: 6px 14px; cursor: pointer; }
+.segmented button.on { background: var(--purple); color: #fff; }
+.report-form { border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+.report-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.report-list li { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+.report-list li.is-missing { background: #fdecea; border-color: #f5c6c2; }
+.report-head { margin: 0 0 6px; }
+.report-head .badge { margin-left: 6px; }
+.report-text p { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.attendance-table td, .attendance-table th { white-space: nowrap; font-size: .85rem; }
+.attendance-table .is-today { background: #efeaff; }
+.attendance-table .late { color: #b3261e; font-weight: 700; }
+
+/* Weekly report notes */
+.week-note { margin: 6px 0 4px; }
+.week-note textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.week-note.compact textarea { min-width: 220px; font-size: .88rem; }
+.week-note-body { white-space: pre-wrap; margin: 0 0 4px; padding: 8px 12px; background: var(--paper); border-left: 3px solid var(--purple); border-radius: 6px; }
+.week-note.compact .week-note-body { font-size: .85rem; padding: 6px 10px; }
+.note-add { margin-top: 4px; font-size: .8rem; padding: 2px 8px; }
+.week-note .form-actions { margin-top: 6px; gap: 8px; align-items: center; }
+@media print { .week-note-body { background: none; border-left: 2px solid #999; } }

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import { isLate } from "../lib/workday";
 
 const DAY = 24 * 60 * 60 * 1000;
 const REPLY_OUTCOMES = ["replied", "interested", "meeting"];
@@ -23,6 +24,65 @@ function weekLabel(start) {
   return `${start.toLocaleDateString(undefined, opts)} – ${end.toLocaleDateString(undefined, { ...opts, year: "numeric" })}`;
 }
 
+const NOTES_MISSING = ["42P01", "PGRST205"];
+
+// One note box: shows the saved text (printed with the report) and an Edit button for admins.
+function WeekNote({ note, label, placeholder, onSave, compact }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const open = () => {
+    setText(note?.body || "");
+    setError("");
+    setEditing(true);
+  };
+  const save = async () => {
+    setSaving(true);
+    setError("");
+    const err = await onSave(text.trim());
+    setSaving(false);
+    if (err) setError(err);
+    else setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <div className={`week-note editing no-print${compact ? " compact" : ""}`}>
+        <textarea
+          rows={compact ? 3 : 5}
+          maxLength={5000}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={placeholder}
+          aria-label={label}
+          autoFocus
+        />
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="form-actions">
+          <button className="btn small" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save note"}</button>
+          <button className="btn ghost small" onClick={() => setEditing(false)} disabled={saving}>Cancel</button>
+          {!text.trim() && note && <span className="muted small-text">Saving an empty note deletes it.</span>}
+        </div>
+      </div>
+    );
+  }
+  if (!note) {
+    return (
+      <button className={`btn ghost small no-print${compact ? " note-add" : ""}`} onClick={open}>
+        ✎ {compact ? "Add note" : "Write a note"}
+      </button>
+    );
+  }
+  return (
+    <div className={`week-note${compact ? " compact" : ""}`}>
+      <p className="week-note-body">{note.body}</p>
+      <button className="btn ghost small no-print" onClick={open}>✎ Edit note</button>
+    </div>
+  );
+}
+
 function personName(p) {
   return p ? p.full_name || p.email : "Unassigned";
 }
@@ -33,6 +93,9 @@ export default function WeeklyReport() {
   const [start, setStart] = useState(() => mondayOf(new Date()));
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  // null = loading or the notes step (supabase/15_...) has not been run yet
+  const [notes, setNotes] = useState(null);
+  const [notesMissing, setNotesMissing] = useState(false);
 
   const end = useMemo(() => new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7), [start]);
   const isThisWeek = mondayOf(new Date()).getTime() === start.getTime();
@@ -41,6 +104,7 @@ export default function WeeklyReport() {
     let cancelled = false;
     setData(null);
     setError("");
+    setNotes(null);
     const from = start.toISOString();
     const to = end.toISOString();
     const fromDay = isoDay(start);
@@ -52,8 +116,13 @@ export default function WeeklyReport() {
       supabase.from("outreach_activity").select("company_id, kind, outcome, created_by, happened_on").gte("happened_on", fromDay).lte("happened_on", lastDay),
       supabase.from("outreach_companies").select("id", { count: "exact", head: true }).gte("created_at", from).lt("created_at", to),
       supabase.from("applications").select("id", { count: "exact", head: true }).gte("created_at", from).lt("created_at", to),
-    ]).then(([team, tasks, acts, newCompanies, apps]) => {
+      supabase.from("daily_reports").select("user_id, hours").gte("report_date", fromDay).lte("report_date", lastDay),
+      supabase.from("attendance").select("user_id, tz, check_in_at").gte("work_date", fromDay).lte("work_date", lastDay),
+      supabase.from("weekly_notes").select("id, about_user, body, updated_at").eq("week_start", fromDay),
+    ]).then(([team, tasks, acts, newCompanies, apps, reports, attendance, weekNotes]) => {
       if (cancelled) return;
+      setNotesMissing(Boolean(weekNotes.error && NOTES_MISSING.includes(weekNotes.error.code)));
+      setNotes(weekNotes.error ? null : weekNotes.data || []);
       const err = team.error || tasks.error || acts.error;
       if (err) {
         setError(
@@ -69,6 +138,9 @@ export default function WeeklyReport() {
         acts: acts.data || [],
         newCompanies: newCompanies.error ? null : newCompanies.count,
         apps: apps.error ? null : apps.count,
+        // null when the daily report / check-in step (supabase/14_...) has not been run yet
+        reports: reports.error ? null : reports.data || [],
+        attendance: attendance.error ? null : attendance.data || [],
       });
     });
     return () => {
@@ -83,7 +155,7 @@ export default function WeeklyReport() {
     const today = isoDay(new Date());
     const people = {};
     const row = (id) =>
-      (people[id || "none"] ||= { id, done: [], open: 0, overdue: 0, contacts: 0, companies: new Set(), replies: 0 });
+      (people[id || "none"] ||= { id, done: [], open: 0, overdue: 0, contacts: 0, companies: new Set(), replies: 0, reports: 0, hours: 0, daysIn: 0, late: 0 });
     data.team.forEach((p) => row(p.id));
 
     for (const t of data.tasks) {
@@ -107,6 +179,16 @@ export default function WeeklyReport() {
         repliedCompanies.add(a.company_id);
       }
     }
+    for (const r of data.reports || []) {
+      const p = row(r.user_id);
+      p.reports += 1;
+      p.hours += Number(r.hours || 0);
+    }
+    for (const a of data.attendance || []) {
+      const p = row(a.user_id);
+      p.daysIn += 1;
+      if (isLate(a.check_in_at, a.tz)) p.late += 1;
+    }
     const byId = Object.fromEntries(data.team.map((p) => [p.id, p]));
     const rows = Object.values(people)
       .filter((r) => r.id || r.done.length || r.open)
@@ -120,6 +202,32 @@ export default function WeeklyReport() {
       replied: repliedCompanies.size,
     };
   }, [data, start, end]);
+
+  const noteFor = (userId) => (notes || []).find((n) => (n.about_user || null) === (userId || null)) || null;
+
+  // Add, change or (when emptied) delete a note. Returns an error message, or "" when saved.
+  const saveNote = async (userId, body) => {
+    const existing = noteFor(userId);
+    let res;
+    if (!body) {
+      if (!existing) return "";
+      res = await supabase.from("weekly_notes").delete().eq("id", existing.id);
+      if (!res.error) setNotes((all) => all.filter((n) => n.id !== existing.id));
+    } else if (existing) {
+      res = await supabase.from("weekly_notes").update({ body }).eq("id", existing.id).select("id, about_user, body, updated_at").single();
+      if (!res.error) setNotes((all) => all.map((n) => (n.id === existing.id ? res.data : n)));
+    } else {
+      res = await supabase
+        .from("weekly_notes")
+        .insert({ week_start: isoDay(start), about_user: userId || null, body })
+        .select("id, about_user, body, updated_at")
+        .single();
+      if (!res.error) setNotes((all) => [...all, res.data]);
+    }
+    if (!res.error) return "";
+    if (res.error.code === "23505") return "Someone else just added a note here. Reload the page to see it.";
+    return res.error.message;
+  };
 
   const shift = (weeks) => setStart(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7 * weeks));
 
@@ -158,6 +266,19 @@ export default function WeeklyReport() {
             </div>
           </div>
 
+          <h3 className="form-section">Notes for this week</h3>
+          {notes ? (
+            <WeekNote
+              key={`summary-${isoDay(start)}`}
+              note={noteFor(null)}
+              label="Note for this week"
+              placeholder="Summary of the week: highlights, problems, decisions, plans for next week…"
+              onSave={(body) => saveNote(null, body)}
+            />
+          ) : notesMissing ? (
+            <p className="muted small-text no-print">Writing notes is not switched on yet. Ask an admin to run supabase/15_weekly_report_notes.sql.</p>
+          ) : null}
+
           <h3 className="form-section">By person</h3>
           <div className="table-wrap">
             <table className="table">
@@ -165,6 +286,8 @@ export default function WeeklyReport() {
                 <tr>
                   <th>Team member</th><th>Tasks finished</th><th>Open now</th><th>Overdue now</th>
                   <th>Contacts made</th><th>Companies</th><th>Replies</th>
+                  {data.reports && <><th>Daily reports</th><th>Hours reported</th></>}
+                  {data.attendance && <><th>Days checked in</th><th>Late</th></>}
                 </tr>
               </thead>
               <tbody>
@@ -175,6 +298,16 @@ export default function WeeklyReport() {
                       {r.done.length > 0 && (
                         <ul className="report-done">{r.done.map((t, i) => <li key={i}>✓ {t}</li>)}</ul>
                       )}
+                      {notes && r.id && (
+                        <WeekNote
+                          key={`${r.id}-${isoDay(start)}`}
+                          compact
+                          note={noteFor(r.id)}
+                          label={`Note about ${r.name}`}
+                          placeholder={`Note about ${r.name}'s week…`}
+                          onSave={(body) => saveNote(r.id, body)}
+                        />
+                      )}
                     </td>
                     <td>{r.done.length}</td>
                     <td>{r.open}</td>
@@ -182,6 +315,8 @@ export default function WeeklyReport() {
                     <td>{r.contacts}</td>
                     <td>{r.companies}</td>
                     <td>{r.replies}</td>
+                    {data.reports && <><td>{r.reports}</td><td>{Math.round(r.hours * 10) / 10}</td></>}
+                    {data.attendance && <><td>{r.daysIn}</td><td>{r.late > 0 ? <span className="badge st-rejected">{r.late}</span> : 0}</td></>}
                   </tr>
                 ))}
               </tbody>

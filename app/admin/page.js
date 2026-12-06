@@ -12,6 +12,9 @@ import OutreachTab from "../../components/OutreachTab";
 import WeeklyReport from "../../components/WeeklyReport";
 import CompaniesTab from "../../components/CompaniesTab";
 import CertificationsTab from "../../components/CertificationsTab";
+import AttendanceBar from "../../components/AttendanceBar";
+import DailyReportTab from "../../components/DailyReportTab";
+import AttendanceTab from "../../components/AttendanceTab";
 import HomeSummary from "../../components/HomeSummary";
 import "../team.css";
 import { jobPath } from "../../lib/jobs";
@@ -589,12 +592,13 @@ export default function Admin() {
   const { ready, configured, user, profile, isStaff, isAdmin } = useAuth();
   const [tab, setTabState] = useState("tasks");
   const [jobFilter, setJobFilter] = useState(null);
-  const tabs = [["tasks", "Tasks"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["companies", "Companies"], ["certifications", "Certifications"], ["applications", "Applications"], ...(isAdmin ? [["report", "Weekly report"], ["team", "Team"]] : [])];
+  const [attendanceVersion, setAttendanceVersion] = useState(0);
+  const tabs = [["tasks", "Tasks"], ["daily", "Daily report"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["companies", "Companies"], ["certifications", "Certifications"], ["applications", "Applications"], ...(isAdmin ? [["attendance", "Attendance"], ["report", "Weekly report"], ["team", "Team"]] : [])];
 
   // Keep the open tab in the address (e.g. /admin#jobs) so a reload or a shared link opens the same tab.
   useEffect(() => {
     const fromHash = window.location.hash.slice(1);
-    if (["tasks", "outreach", "overview", "jobs", "companies", "certifications", "applications", "report", "team"].includes(fromHash)) setTabState(fromHash);
+    if (["tasks", "daily", "outreach", "overview", "jobs", "companies", "certifications", "applications", "attendance", "report", "team"].includes(fromHash)) setTabState(fromHash);
   }, []);
   function setTab(id) {
     setTabState(id);
@@ -618,6 +622,7 @@ export default function Admin() {
   } else {
     body = (
       <>
+        <AttendanceBar me={user.id} version={attendanceVersion} onChange={() => setAttendanceVersion((v) => v + 1)} />
         <HomeSummary me={user.id} name={profile?.full_name} onGo={setTab} refreshKey={tab} />
         <div className="tabs" role="tablist">
           {tabs.map(([id, label]) => (
@@ -628,6 +633,10 @@ export default function Admin() {
         </div>
         {tab === "tasks" ? (
           <TasksTab me={user.id} isAdmin={isAdmin} />
+        ) : tab === "daily" ? (
+          <DailyReportTab me={user.id} isAdmin={isAdmin} onCheckedOut={() => setAttendanceVersion((v) => v + 1)} />
+        ) : tab === "attendance" && isAdmin ? (
+          <AttendanceTab />
         ) : tab === "outreach" ? (
           <OutreachTab me={user.id} isAdmin={isAdmin} />
         ) : tab === "overview" ? (
