@@ -32,7 +32,8 @@ export default function Home() {
     if (!supabase) return; // keys missing: keep sample data
     supabase
       .from("jobs")
-      .select("id, title, company, location, type, salary, category, skills, created_at")
+      .select("id, title, company, location, type, salary, category, skills, description, created_at")
+      .eq("status", "published")
       .order("created_at", { ascending: false })
       .then(({ data, error }) => {
         if (error) {

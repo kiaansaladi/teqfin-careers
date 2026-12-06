@@ -66,6 +66,12 @@ export default function JobList({ jobs, total, onReset, source }) {
                   <span>{j.salary}</span>
                 </p>
                 <p className="skills">{j.skills.join(" · ")}</p>
+                {j.description && (
+                  <details className="job-desc">
+                    <summary>Job details</summary>
+                    <p>{j.description}</p>
+                  </details>
+                )}
               </div>
               <div className="job-side">
                 <button

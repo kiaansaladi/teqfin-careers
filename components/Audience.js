@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Audience() {
   return (
     <div className="audience">
@@ -8,7 +10,7 @@ export default function Audience() {
           <li>Get AI-enabled job recommendations</li>
           <li>Access UAE hiring insights</li>
         </ul>
-        <button className="btn outline small dark" disabled>Register as Job Seeker (coming soon)</button>
+        <Link className="btn outline small dark" href="/signup">Register as Job Seeker</Link>
       </section>
 
       <section className="panel" id="employers" aria-labelledby="employer-title">
