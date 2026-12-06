@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import { useMyJobs } from "../lib/useMyJobs";
 import JobCard from "./JobCard";
 import AlertButton from "./AlertButton";
-import { CERTIFICATIONS, SENIORITY, WORK_MODES, SALARY_STEPS } from "../lib/filters";
+import { SENIORITY, WORK_MODES, SALARY_STEPS } from "../lib/filters";
+import { useCertFilterGroups } from "../lib/certifications";
 
 const PAGE = 9; // cards shown before "Show more"
 
 const k = (n) => `${n / 1000}k`;
 
 function FilterBar({ filters, onFilter, onClearFilters }) {
+  const certGroups = useCertFilterGroups();
   const active = filters.cert || filters.level || filters.mode || filters.smin || filters.smax;
   return (
     <div className="filter-bar" role="group" aria-label="Filter jobs">
@@ -18,7 +20,7 @@ function FilterBar({ filters, onFilter, onClearFilters }) {
         <span>Certification</span>
         <select value={filters.cert} onChange={(e) => onFilter("cert", e.target.value)}>
           <option value="">Any</option>
-          {CERTIFICATIONS.map((g) => (
+          {certGroups.map((g) => (
             <optgroup key={g.group} label={g.group}>
               {g.items.map((c) => <option key={c} value={c}>{c}</option>)}
             </optgroup>

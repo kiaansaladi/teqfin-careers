@@ -670,3 +670,5 @@ body > main { flex: 1 0 auto; width: 100%; }
   .alert-cta .btn { width: 100%; min-height: 44px; }
   .cert-picker-group .check { min-height: 32px; }
 }
+.company-about { font-size: .9rem; margin-top: 4px; }
+.company-nojobs { margin-top: 8px; font-size: .88rem; }
