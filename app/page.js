@@ -24,6 +24,9 @@ export default function Home() {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
+  // What is typed in the search boxes; applied to query/location on submit.
+  const [draftQuery, setDraftQuery] = useState("");
+  const [draftLocation, setDraftLocation] = useState("");
 
   useEffect(() => {
     if (!supabase) return; // keys missing: keep sample data
@@ -68,6 +71,8 @@ export default function Home() {
     setCategory("all");
     setQuery("");
     setLocation("");
+    setDraftQuery("");
+    setDraftLocation("");
   }
 
   return (
@@ -78,6 +83,10 @@ export default function Home() {
           counts={counts}
           active={category}
           onCategory={setCategory}
+          q={draftQuery}
+          loc={draftLocation}
+          onQChange={setDraftQuery}
+          onLocChange={setDraftLocation}
           onSearch={(q, l) => {
             setQuery(q);
             setLocation(l);
