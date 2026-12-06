@@ -24,7 +24,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthShell title="Reset your password">
+    <AuthShell title="Reset your password" subtitle="Enter your email and we’ll send you a link to choose a new password.">
       {sent ? (
         <p className="notice">If an account exists for <strong>{email}</strong>, we sent a link to set a new password.</p>
       ) : (

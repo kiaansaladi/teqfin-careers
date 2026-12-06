@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Navbar from "../../components/Navbar";
+import Footer from "../../components/Footer";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { useMyJobs } from "../../lib/useMyJobs";
@@ -44,14 +45,14 @@ function MyApplications() {
         <p className="muted">You haven’t applied for any jobs yet. <Link href="/#jobs">Browse jobs</Link></p>
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table stack">
             <thead><tr><th>Job</th><th>Status</th><th className="hide-sm">Applied</th><th><span className="sr">Actions</span></th></tr></thead>
             <tbody>
               {apps.map((a) => (
                 <tr key={a.id}>
                   <td><strong>{a.jobs?.title || "Job no longer listed"}</strong><br /><span className="muted">{a.jobs ? `${a.jobs.company} · ${a.jobs.location}` : ""}</span></td>
                   <td><span className={`badge st-${a.status}`}>{statusLabels[a.status]}</span></td>
-                  <td className="muted hide-sm">{new Date(a.created_at).toLocaleDateString()}</td>
+                  <td className="muted hide-sm" data-label="Applied">{new Date(a.created_at).toLocaleDateString()}</td>
                   <td><button className="link danger" onClick={() => withdraw(a)}>Withdraw</button></td>
                 </tr>
               ))}
@@ -163,6 +164,7 @@ export default function Account() {
         <h1 className="page-title">My account</h1>
         {body}
       </main>
+      <Footer />
     </>
   );
 }

@@ -1,17 +1,20 @@
 "use client";
 
 import Navbar from "./Navbar";
+import Footer from "./Footer";
 import { useAuth } from "../lib/auth";
 
 // Page frame for the sign-in / sign-up / password pages.
-export default function AuthShell({ title, children }) {
+export default function AuthShell({ title, subtitle, children }) {
   const { configured } = useAuth();
   return (
     <>
       <Navbar />
-      <main className="page">
+      <main className="auth-page">
         <section className="panel auth-card" aria-labelledby="auth-title">
+          <span className="brand-mark auth-mark" aria-hidden="true">T</span>
           <h1 id="auth-title">{title}</h1>
+          {subtitle && <p className="auth-sub">{subtitle}</p>}
           {configured ? (
             children
           ) : (
@@ -22,6 +25,7 @@ export default function AuthShell({ title, children }) {
           )}
         </section>
       </main>
+      <Footer />
     </>
   );
 }

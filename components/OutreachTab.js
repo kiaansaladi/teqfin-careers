@@ -389,7 +389,7 @@ export default function OutreachTab({ me, isAdmin }) {
         <p className="muted empty-note">No companies match these filters.</p>
       ) : (
         <div className="table-wrap">
-          <table className="table">
+          <table className="table stack">
             <thead>
               <tr><th>Company</th><th>Contact</th><th>Status</th><th className="hide-sm">Follow-up</th><th className="hide-sm">Handled by</th><th><span className="sr">Actions</span></th></tr>
             </thead>
@@ -422,12 +422,12 @@ export default function OutreachTab({ me, isAdmin }) {
                       {c.channel && <span className={"badge " + (statusClass[c.status] || "")}>{channels[c.channel]}</span>}
                       {c.last_contacted && <span className="muted small-text"> {formatDate(c.last_contacted)}</span>}
                     </td>
-                    <td className="hide-sm">
+                    <td className="hide-sm" data-label="Follow-up">
                       {c.next_follow_up ? (
                         <span className={due ? "badge st-rejected" : "badge"}>{formatDate(c.next_follow_up)}</span>
                       ) : <span className="muted">-</span>}
                     </td>
-                    <td className="hide-sm">{personName(byId[c.owner]) || <span className="muted">Nobody</span>}</td>
+                    <td className="hide-sm" data-label="Handled by">{personName(byId[c.owner]) || <span className="muted">Nobody</span>}</td>
                     <td className="row-actions">
                       <button className="link" onClick={() => { setMessage(""); setHistoryFor(c); }}>Log contact</button>
                       <button className="link" onClick={() => {
