@@ -503,12 +503,21 @@ function ApplicationsTab({ jobFilter, setJobFilter }) {
 }
 
 const roleLabels = { seeker: "Job seeker", staff: "Staff", admin: "Admin" };
+const roleWhat = {
+  seeker: "They will lose access to the team dashboard and become a normal job seeker.",
+  staff: "They will get the team dashboard and can add, edit and delete jobs, tasks, companies and outreach.",
+  admin: "They will get FULL control: they can change anyone's role (including making more admins), see attendance and weekly reports, and manage the whole team.",
+};
 
 function TeamTab({ me }) {
   const [people, setPeople] = useState(null);
+  const [log, setLog] = useState([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [filter, setFilter] = useState("");
+  const [pending, setPending] = useState(null); // { p, role }
+  const [typed, setTyped] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -517,16 +526,31 @@ function TeamTab({ me }) {
       .order("created_at", { ascending: false });
     if (error) setError(error.message);
     else setPeople(data);
+    const res = await supabase
+      .from("role_changes")
+      .select("id, target_email, old_role, new_role, changed_by_email, created_at")
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (!res.error) setLog(res.data || []);
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  async function changeRole(p, role) {
+  function ask(p, role) {
     setError("");
     setMessage("");
+    setTyped("");
+    if (role !== p.role) setPending({ p, role });
+  }
+
+  async function confirmChange() {
+    const { p, role } = pending;
+    setSaving(true);
     const { error } = await supabase.rpc("set_user_role", { target: p.id, new_role: role });
+    setSaving(false);
+    setPending(null);
     if (error) setError(error.message);
     else {
       setMessage(`${p.full_name || p.email} is now ${roleLabels[role]}.`);
@@ -535,27 +559,61 @@ function TeamTab({ me }) {
   }
 
   const f = filter.trim().toLowerCase();
-  const shown = (people || []).filter(
-    (p) => !f || `${p.email} ${p.full_name}`.toLowerCase().includes(f)
-  );
+  const searching = f.length >= 3;
+  const all = people || [];
+  const shown = searching
+    ? all.filter((p) => `${p.email} ${p.full_name}`.toLowerCase().includes(f))
+    : all.filter((p) => p.role !== "seeker");
+  const seekerCount = all.filter((p) => p.role === "seeker").length;
+  const needsTyping = pending && pending.role === "admin";
+  const typedOk = !needsTyping || typed.trim().toLowerCase() === (pending.p.email || "").toLowerCase();
 
   return (
     <>
       <div className="panel-head col">
         <h2>Team and accounts</h2>
         <p className="muted">
-          To add a team member: ask them to create an account on the website, then find them here and set them to
-          “Staff”. Staff can add, edit and remove jobs. Admins can also manage the team.
+          To add a team member: ask them to create an account on the website, then search for their email here and set
+          them to “Staff”. Staff can add, edit and remove jobs. Admins can also manage the team.
         </p>
       </div>
       <label className="form search-people">
         <span className="sr">Search people</span>
-        <input placeholder="Search by name or email" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <input placeholder="Search by name or email (3+ letters)" value={filter} onChange={(e) => setFilter(e.target.value)} />
       </label>
+      <p className="muted small-text">
+        {searching
+          ? "Showing everyone who matches your search, including job seekers. Check the email carefully before changing a role."
+          : `Showing the team only (staff and admins). ${seekerCount} job seeker account${seekerCount === 1 ? " is" : "s are"} hidden: search for an email to find one.`}
+      </p>
       {message && <p className="success" role="status">{message}</p>}
       {error && <p className="error" role="alert">{error}</p>}
+
+      {pending && (
+        <div className="role-confirm" role="dialog" aria-modal="false" aria-labelledby="role-confirm-title">
+          <p id="role-confirm-title" className="role-confirm-title">
+            Change <strong>{pending.p.email}</strong> from {roleLabels[pending.p.role]} to <strong>{roleLabels[pending.role]}</strong>?
+          </p>
+          <p>{roleWhat[pending.role]}</p>
+          {needsTyping && (
+            <label className="form">
+              <span>To confirm, type their email exactly: <strong>{pending.p.email}</strong></span>
+              <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus />
+            </label>
+          )}
+          <div className="role-confirm-actions">
+            <button className="btn primary small" disabled={!typedOk || saving} onClick={confirmChange}>
+              {saving ? "Saving…" : `Yes, make them ${roleLabels[pending.role]}`}
+            </button>
+            <button className="btn ghost small" onClick={() => setPending(null)} disabled={saving}>Cancel</button>
+          </div>
+        </div>
+      )}
+
       {!people ? (
         <p className="muted">Loading…</p>
+      ) : shown.length === 0 ? (
+        <p className="muted">{searching ? "Nobody matches that search." : "No staff or admins yet."}</p>
       ) : (
         <div className="table-wrap">
           <table className="table stack">
@@ -571,10 +629,15 @@ function TeamTab({ me }) {
                     ) : (
                       <select
                         aria-label={`Role for ${p.email}`}
-                        value={p.role}
-                        onChange={(e) => changeRole(p, e.target.value)}
+                        value={pending && pending.p.id === p.id ? pending.role : p.role}
+                        onChange={(e) => ask(p, e.target.value)}
+                        disabled={saving}
                       >
-                        {Object.entries(roleLabels).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                        {Object.entries(roleLabels).map(([v, l]) => (
+                          <option key={v} value={v} disabled={p.role === "seeker" && v === "admin"}>
+                            {p.role === "seeker" && v === "admin" ? "Admin (make Staff first)" : l}
+                          </option>
+                        ))}
                       </select>
                     )}
                   </td>
@@ -583,6 +646,21 @@ function TeamTab({ me }) {
             </tbody>
           </table>
         </div>
+      )}
+
+      {log.length > 0 && (
+        <>
+          <h3 className="form-section">Recent role changes</h3>
+          <ul className="role-log">
+            {log.map((l) => (
+              <li key={l.id}>
+                <span className="muted">{new Date(l.created_at).toLocaleString()}</span>{" "}
+                {l.changed_by_email || "Someone"} changed <strong>{l.target_email}</strong> from{" "}
+                {roleLabels[l.old_role] || l.old_role} to <strong>{roleLabels[l.new_role] || l.new_role}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </>
   );
