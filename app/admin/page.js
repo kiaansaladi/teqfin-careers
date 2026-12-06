@@ -7,8 +7,13 @@ import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { categories, statusLabels } from "../../lib/data";
 import Dashboard from "../../components/Dashboard";
-import { CERTIFICATIONS, ALL_CERTIFICATIONS, SENIORITY, WORK_MODES } from "../../lib/filters";
+import TasksTab from "../../components/TasksTab";
+import OutreachTab from "../../components/OutreachTab";
+import WeeklyReport from "../../components/WeeklyReport";
+import HomeSummary from "../../components/HomeSummary";
+import "../team.css";
 import { jobPath } from "../../lib/jobs";
+import { CERTIFICATIONS, ALL_CERTIFICATIONS, SENIORITY, WORK_MODES } from "../../lib/filters";
 
 const jobCategories = categories.filter((c) => c.id !== "all");
 const jobTypes = ["Full-time", "Part-time", "Contract", "Internship", "Remote"];
@@ -24,6 +29,7 @@ const emptyJob = {
   status: "published",
   visa_sponsored: false,
   apply_url: "",
+  featured: false,
   salary_min: "",
   salary_max: "",
   seniority: "",
@@ -32,17 +38,12 @@ const emptyJob = {
   other_certs: "",
 };
 
-// Database not updated yet (supabase/06_job_filters.sql not run): column missing.
-const isMissingColumn = (error) => error?.code === "42703" || error?.code === "PGRST204";
-const FILTER_SQL_HINT =
-  "The database is missing the new filter fields. Ask the admin to run supabase/06_job_filters.sql first.";
-
 function toWholeNumber(v) {
   const n = Number(String(v).replace(/[^\d.]/g, ""));
   return String(v).trim() && Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
-function JobForm({ initial, onSaved, onCancel }) {
+function JobForm({ initial, onSaved, onCancel, canFeature, canFilter }) {
   const [job, setJob] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +54,7 @@ function JobForm({ initial, onSaved, onCancel }) {
     setError("");
     const salary_min = toWholeNumber(job.salary_min);
     const salary_max = toWholeNumber(job.salary_max);
-    if (salary_min && salary_max && salary_min > salary_max) {
+    if (canFilter && salary_min && salary_max && salary_min > salary_max) {
       setError("The minimum salary is higher than the maximum. Please check the two numbers.");
       return;
     }
@@ -71,19 +72,25 @@ function JobForm({ initial, onSaved, onCancel }) {
       status: job.status,
       visa_sponsored: !!job.visa_sponsored,
       apply_url: job.apply_url.trim() || null,
-      salary_min,
-      salary_max,
-      seniority: job.seniority || null,
-      work_mode: job.work_mode || null,
-      certifications: [...new Set([...job.certifications, ...otherCerts])],
+      // Only sent once 12_featured_jobs.sql has added the column.
+      ...(canFeature ? { featured: !!job.featured } : {}),
+      // Only sent once 06_job_filters.sql has added the columns.
+      ...(canFilter
+        ? {
+            salary_min,
+            salary_max,
+            seniority: job.seniority || null,
+            work_mode: job.work_mode || null,
+            certifications: [...new Set([...job.certifications, ...otherCerts])],
+          }
+        : {}),
     };
     const query = job.id
       ? supabase.from("jobs").update({ ...row, updated_at: new Date().toISOString() }).eq("id", job.id)
       : supabase.from("jobs").insert(row);
     const { error } = await query;
     setBusy(false);
-    if (isMissingColumn(error)) setError(FILTER_SQL_HINT);
-    else if (error) setError(error.message);
+    if (error) setError(error.message);
     else onSaved(job.id ? "Job updated." : "Job added.");
   }
 
@@ -100,30 +107,36 @@ function JobForm({ initial, onSaved, onCancel }) {
           <input placeholder="e.g. AED 15,000 – 22,000" value={job.salary} onChange={set("salary")} />
         </label>
       </div>
-      <div className="form-row">
-        <label><span>Salary from <span className="muted">(AED per month, for the salary filter)</span></span>
-          <input inputMode="numeric" placeholder="e.g. 15000" value={job.salary_min ?? ""} onChange={set("salary_min")} />
-        </label>
-        <label><span>Salary to <span className="muted">(AED per month)</span></span>
-          <input inputMode="numeric" placeholder="e.g. 22000" value={job.salary_max ?? ""} onChange={set("salary_max")} />
-        </label>
-      </div>
-      <div className="form-row">
-        <label>
-          Seniority
-          <select value={job.seniority || ""} onChange={set("seniority")}>
-            <option value="">Not set</option>
-            {SENIORITY.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
-          </select>
-        </label>
-        <label>
-          Work style
-          <select value={job.work_mode || ""} onChange={set("work_mode")}>
-            <option value="">Not set</option>
-            {WORK_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-          </select>
-        </label>
-      </div>
+      {canFilter ? (
+        <>
+          <div className="form-row">
+            <label><span>Salary from <span className="muted">(AED per month, for the salary filter)</span></span>
+              <input inputMode="numeric" placeholder="e.g. 15000" value={job.salary_min ?? ""} onChange={set("salary_min")} />
+            </label>
+            <label><span>Salary to <span className="muted">(AED per month)</span></span>
+              <input inputMode="numeric" placeholder="e.g. 22000" value={job.salary_max ?? ""} onChange={set("salary_max")} />
+            </label>
+          </div>
+          <div className="form-row">
+            <label>
+              Seniority
+              <select value={job.seniority || ""} onChange={set("seniority")}>
+                <option value="">Not set</option>
+                {SENIORITY.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+              </select>
+            </label>
+            <label>
+              Work style
+              <select value={job.work_mode || ""} onChange={set("work_mode")}>
+                <option value="">Not set</option>
+                {WORK_MODES.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </label>
+          </div>
+        </>
+      ) : (
+        <p className="muted">Salary in AED, seniority, work style and certifications: not switched on yet. Run 06_job_filters.sql in Supabase first.</p>
+      )}
       <div className="form-row">
         <label>
           Job type
@@ -141,34 +154,36 @@ function JobForm({ initial, onSaved, onCancel }) {
       <label><span>Skills <span className="muted">(separate with commas)</span></span>
         <input placeholder="e.g. SIEM, Incident response, Security+" value={job.skills} onChange={set("skills")} />
       </label>
-      <fieldset className="cert-picker">
-        <legend>Required certifications <span className="muted">(tick all that apply)</span></legend>
-        {CERTIFICATIONS.map((g) => (
-          <div key={g.group} className="cert-picker-group">
-            <p className="muted">{g.group}</p>
-            {g.items.map((c) => (
-              <label key={c} className="check">
-                <input
-                  type="checkbox"
-                  checked={job.certifications.includes(c)}
-                  onChange={(e) =>
-                    setJob({
-                      ...job,
-                      certifications: e.target.checked
-                        ? [...job.certifications, c]
-                        : job.certifications.filter((x) => x !== c),
-                    })
-                  }
-                />
-                {c}
-              </label>
-            ))}
-          </div>
-        ))}
-        <label><span>Other certifications <span className="muted">(separate with commas)</span></span>
-          <input placeholder="e.g. NCA ECC, CBUAE" value={job.other_certs} onChange={set("other_certs")} />
-        </label>
-      </fieldset>
+      {canFilter && (
+        <fieldset className="cert-picker">
+          <legend>Required certifications <span className="muted">(tick all that apply)</span></legend>
+          {CERTIFICATIONS.map((g) => (
+            <div key={g.group} className="cert-picker-group">
+              <p className="muted">{g.group}</p>
+              {g.items.map((c) => (
+                <label key={c} className="check">
+                  <input
+                    type="checkbox"
+                    checked={job.certifications.includes(c)}
+                    onChange={(e) =>
+                      setJob({
+                        ...job,
+                        certifications: e.target.checked
+                          ? [...job.certifications, c]
+                          : job.certifications.filter((x) => x !== c),
+                      })
+                    }
+                  />
+                  {c}
+                </label>
+              ))}
+            </div>
+          ))}
+          <label><span>Other certifications <span className="muted">(separate with commas)</span></span>
+            <input placeholder="e.g. NCA ECC, CBUAE" value={job.other_certs} onChange={set("other_certs")} />
+          </label>
+        </fieldset>
+      )}
       <label>Description
         <textarea rows={6} value={job.description} onChange={set("description")} />
       </label>
@@ -179,6 +194,13 @@ function JobForm({ initial, onSaved, onCancel }) {
       <label className="check">
         <input type="checkbox" checked={!!job.visa_sponsored} onChange={(e) => setJob({ ...job, visa_sponsored: e.target.checked })} />
         Employer sponsors the UAE work visa (shows under “UAE Visa Jobs”)
+      </label>
+      <label className="check">
+        <input type="checkbox" disabled={!canFeature} checked={!!job.featured} onChange={(e) => setJob({ ...job, featured: e.target.checked })} />
+        <span>
+          Featured job (shown in the big “Featured jobs” row at the top of the job list)
+          {!canFeature && <span className="muted"> Not switched on yet: run 12_featured_jobs.sql in Supabase first.</span>}
+        </span>
       </label>
       <label>
         Visibility
@@ -201,15 +223,47 @@ function JobsTab({ onShowApplicants }) {
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // false until 12_featured_jobs.sql has been run on this database
+  const [canFeature, setCanFeature] = useState(false);
+  // false until 06_job_filters.sql has been run on this database
+  const [canFilter, setCanFilter] = useState(false);
 
   const load = useCallback(async () => {
-    const base = "id, title, company, location, type, salary, category, skills, description, status, visa_sponsored, apply_url, created_at, applications(count)";
-    const read = (cols) => supabase.from("jobs").select(cols).order("created_at", { ascending: false });
-    let { data, error } = await read(`${base}, salary_min, salary_max, seniority, work_mode, certifications`);
-    if (isMissingColumn(error)) ({ data, error } = await read(base));
+    const cols = "id, title, company, location, type, salary, category, skills, description, status, visa_sponsored, apply_url, created_at, applications(count)";
+    const query = (c) => supabase.from("jobs").select(c).order("created_at", { ascending: false });
+    // Optional columns, added by 12_featured_jobs.sql and 06_job_filters.sql. Try with both, then fewer.
+    const FILTER_COLS = "salary_min, salary_max, seniority, work_mode, certifications";
+    const tries = [
+      { feature: true, filter: true },
+      { feature: false, filter: true },
+      { feature: true, filter: false },
+      { feature: false, filter: false },
+    ];
+    let data, error, used;
+    for (const t of tries) {
+      const extra = [t.feature && "featured", t.filter && FILTER_COLS].filter(Boolean).join(", ");
+      ({ data, error } = await query(extra ? `${cols}, ${extra}` : cols));
+      used = t;
+      if (error?.code !== "42703") break;
+    }
     if (error) setError(error.message);
-    else setJobs(data);
+    else {
+      setJobs(data);
+      setCanFeature(used.feature);
+      setCanFilter(used.filter);
+    }
   }, []);
+
+  async function toggleFeatured(j) {
+    setError("");
+    const featured = !j.featured;
+    const { error } = await supabase.from("jobs").update({ featured, updated_at: new Date().toISOString() }).eq("id", j.id);
+    if (error) setError(error.message);
+    else {
+      setMessage(featured ? `"${j.title}" is now a featured job.` : `"${j.title}" is no longer featured.`);
+      load();
+    }
+  }
 
   useEffect(() => {
     load();
@@ -241,6 +295,8 @@ function JobsTab({ onShowApplicants }) {
     return (
       <JobForm
         initial={editing}
+        canFeature={canFeature}
+        canFilter={canFilter}
         onCancel={() => setEditing(null)}
         onSaved={(msg) => {
           setEditing(null);
@@ -262,7 +318,7 @@ function JobsTab({ onShowApplicants }) {
       {!jobs ? (
         <p className="muted">Loading jobs…</p>
       ) : jobs.length === 0 ? (
-        <p className="muted">No jobs yet. Click “Add job” to post the first one.</p>
+        <p className="muted empty-note">No jobs yet. Click “Add job” to post the first one.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -272,7 +328,7 @@ function JobsTab({ onShowApplicants }) {
             <tbody>
               {jobs.map((j) => (
                 <tr key={j.id}>
-                  <td><strong>{j.title}</strong><br /><span className="muted">{j.company}</span></td>
+                  <td><strong>{j.title}</strong>{j.featured && <span className="badge featured-badge">★ Featured</span>}<br /><span className="muted">{j.company}</span></td>
                   <td>{j.location}</td>
                   <td><span className={j.status === "published" ? "badge ok" : "badge"}>{j.status === "published" ? "Published" : "Draft"}</span></td>
                   <td>
@@ -291,17 +347,21 @@ function JobsTab({ onShowApplicants }) {
                         salary: j.salary || "",
                         description: j.description || "",
                         apply_url: j.apply_url || "",
-                        skills: (j.skills || []).join(", "),
+                        featured: !!j.featured,
                         salary_min: j.salary_min ?? "",
                         salary_max: j.salary_max ?? "",
                         seniority: j.seniority || "",
                         work_mode: j.work_mode || "",
                         certifications: (j.certifications || []).filter((c) => ALL_CERTIFICATIONS.includes(c)),
                         other_certs: (j.certifications || []).filter((c) => !ALL_CERTIFICATIONS.includes(c)).join(", "),
+                        skills: (j.skills || []).join(", "),
                       });
                     }}>Edit</button>
                     {j.status === "published" && (
                       <Link className="link" href={jobPath(j)} target="_blank">View</Link>
+                    )}
+                    {canFeature && (
+                      <button className="link" onClick={() => toggleFeatured(j)}>{j.featured ? "Unfeature" : "Feature"}</button>
                     )}
                     <button className="link" onClick={() => toggleStatus(j)}>{j.status === "published" ? "Hide" : "Publish"}</button>
                     <button className="link danger" onClick={() => remove(j)}>Delete</button>
@@ -388,7 +448,7 @@ function ApplicationsTab({ jobFilter, setJobFilter }) {
       {!apps ? (
         <p className="muted">Loading…</p>
       ) : apps.length === 0 ? (
-        <p className="muted">No applications yet.</p>
+        <p className="muted empty-note">No applications yet.</p>
       ) : (
         <div className="table-wrap">
           <table className="table">
@@ -512,10 +572,20 @@ function TeamTab({ me }) {
 }
 
 export default function Admin() {
-  const { ready, configured, user, isStaff, isAdmin } = useAuth();
-  const [tab, setTab] = useState("overview");
+  const { ready, configured, user, profile, isStaff, isAdmin } = useAuth();
+  const [tab, setTabState] = useState("tasks");
   const [jobFilter, setJobFilter] = useState(null);
-  const tabs = [["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["team", "Team"]] : [])];
+  const tabs = [["tasks", "Tasks"], ["outreach", "Outreach"], ["overview", "Overview"], ["jobs", "Jobs"], ["applications", "Applications"], ...(isAdmin ? [["report", "Weekly report"], ["team", "Team"]] : [])];
+
+  // Keep the open tab in the address (e.g. /admin#jobs) so a reload or a shared link opens the same tab.
+  useEffect(() => {
+    const fromHash = window.location.hash.slice(1);
+    if (["tasks", "outreach", "overview", "jobs", "applications", "report", "team"].includes(fromHash)) setTabState(fromHash);
+  }, []);
+  function setTab(id) {
+    setTabState(id);
+    window.history.replaceState(null, "", id === "tasks" ? "/admin" : `/admin#${id}`);
+  }
 
   let body;
   if (!configured) {
@@ -523,16 +593,18 @@ export default function Admin() {
   } else if (!ready) {
     body = <p className="muted">Loading…</p>;
   } else if (!user) {
-    body = <p className="notice">Please <Link href="/signin">sign in</Link> with your team account.</p>;
+    body = <p className="notice">Please <Link href="/signin?next=/admin">sign in</Link> with your team account.</p>;
   } else if (!isStaff) {
     body = (
       <p className="notice">
-        This page is for the TEQFIN team. Your account is not set as staff yet: ask an admin to give you access.
+        This page is for the TEQFIN team. Your account ({user.email}) is not set as staff yet: ask an admin
+        to give you access in Team dashboard → Team, then reload this page.
       </p>
     );
   } else {
     body = (
       <>
+        <HomeSummary me={user.id} name={profile?.full_name} onGo={setTab} refreshKey={tab} />
         <div className="tabs" role="tablist">
           {tabs.map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "tab on" : "tab"} onClick={() => setTab(id)}>
@@ -540,8 +612,14 @@ export default function Admin() {
             </button>
           ))}
         </div>
-        {tab === "overview" ? (
+        {tab === "tasks" ? (
+          <TasksTab me={user.id} isAdmin={isAdmin} />
+        ) : tab === "outreach" ? (
+          <OutreachTab me={user.id} isAdmin={isAdmin} />
+        ) : tab === "overview" ? (
           <Dashboard />
+        ) : tab === "report" && isAdmin ? (
+          <WeeklyReport />
         ) : tab === "team" && isAdmin ? (
           <TeamTab me={user.id} />
         ) : tab === "applications" ? (
@@ -558,7 +636,7 @@ export default function Admin() {
       <Navbar />
       <main className="page wide">
         <section className="panel">
-          <p className="muted"><Link href="/">← Back to the website</Link></p>
+          <p className="muted admin-back"><Link href="/">← Back to the website</Link></p>
           <h1 className="page-title">Team dashboard</h1>
           {body}
         </section>

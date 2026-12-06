@@ -159,7 +159,7 @@ function SavedJobs() {
       {!jobs ? (
         <p className="muted">Loading…</p>
       ) : jobs.length === 0 ? (
-        <p className="muted">No saved jobs. Click “Save” on any job to keep it here.</p>
+        <p className="muted empty-note">No saved jobs. Click “Save” on any job to keep it here.</p>
       ) : (
         <ul className="saved-list">
           {jobs.map((j) => (

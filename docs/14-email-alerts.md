@@ -1,4 +1,4 @@
-# 9. Email job alerts
+# 14. Email job alerts
 
 Job seekers who are signed in can click **“Email me new jobs like these”** above the job list.
 That saves their current search and filters (category, keywords, location, certification, seniority,

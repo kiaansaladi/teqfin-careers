@@ -26,7 +26,7 @@ function HomeContent() {
   // Filters that can come from a link, e.g. /?visa=1 or /?company=Example%20Cyber%20Labs
   const visaOnly = params.get("visa") === "1";
   const company = params.get("company") || "";
-  // New filters, also kept in the link so a filtered list can be shared:
+  // Job filters, also kept in the link so a filtered list can be shared:
   // /?cert=CISSP&level=senior&mode=remote&smin=20000&smax=40000
   const filters = {
     cert: params.get("cert") || "",
@@ -51,10 +51,11 @@ function HomeContent() {
     const load = (cols) =>
       supabase.from("jobs").select(cols).eq("status", "published").order("created_at", { ascending: false });
     (async () => {
-      let { data, error } = await load(
-        `${base}, visa_sponsored, apply_url, certifications, salary_min, salary_max, seniority, work_mode`
-      );
-      // Database set up before the newer columns existed (06_job_filters.sql or 04_visa_jobs.sql not run yet).
+      // Newer optional columns: featured (12_featured_jobs.sql) and the job filters (06_job_filters.sql).
+      const FILTER_COLS = "certifications, salary_min, salary_max, seniority, work_mode";
+      let { data, error } = await load(`${base}, visa_sponsored, apply_url, featured, ${FILTER_COLS}`);
+      if (error?.code === "42703") ({ data, error } = await load(`${base}, visa_sponsored, apply_url, ${FILTER_COLS}`));
+      if (error?.code === "42703") ({ data, error } = await load(`${base}, visa_sponsored, apply_url, featured`));
       if (error?.code === "42703") ({ data, error } = await load(`${base}, visa_sponsored, apply_url`));
       if (error?.code === "42703") ({ data, error } = await load(base));
       if (error) {
@@ -98,6 +99,12 @@ function HomeContent() {
   }, [jobs, category, query, location, visaOnly, company, filters.cert, filters.level, filters.mode, filters.smin, filters.smax]);
 
   const anyLinkFilter = visaOnly || company || filters.cert || filters.level || filters.mode || filters.smin || filters.smax;
+
+  // Big cards on top: the jobs the team marked as Featured (up to 6), or else the 3 newest.
+  // Only shown while nobody is searching or filtering, so results stay easy to read.
+  const picked = useMemo(() => jobs.filter((j) => j.featured).slice(0, 6), [jobs]);
+  const browsing = visible.length === jobs.length && category === "all" && !query && !location && !anyLinkFilter;
+  const featured = !browsing || jobs.length < 6 ? [] : picked.length ? picked : jobs.slice(0, 3);
 
   function reset() {
     setCategory("all");
@@ -144,8 +151,9 @@ function HomeContent() {
             onVisaOnly={(on) => setLinkFilter("visa", on ? "1" : "")}
             company={company}
             onClearCompany={() => setLinkFilter("company", "")}
+            featured={featured}
+            featuredIsPicked={picked.length > 0}
             filters={filters}
-            alertFilters={{ ...filters, category, q: query, location, visa: visaOnly }}
             onFilter={(name, value) => setLinkFilter(name, value ? String(value) : "")}
             onClearFilters={() => {
               const next = new URLSearchParams(params.toString());
@@ -153,6 +161,7 @@ function HomeContent() {
               const qs = next.toString();
               router.replace(`/${qs ? `?${qs}` : ""}#jobs`, { scroll: false });
             }}
+            alertFilters={{ ...filters, category, q: query, location, visa: visaOnly }}
           />
           <Assistant />
           <Audience />
