@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import TaskCalendar from "./TaskCalendar";
+import "../app/calendar.css";
 
 export const taskStatuses = [
   ["todo", "To do"],
@@ -149,6 +151,7 @@ export default function TasksTab({ me, isAdmin }) {
   const [team, setTeam] = useState([]);
   const [view, setView] = useState("mine");
   const [showDone, setShowDone] = useState(false);
+  const [mode, setMode] = useState("list"); // "list" or "calendar"
   const [editing, setEditing] = useState(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -248,6 +251,10 @@ export default function TasksTab({ me, isAdmin }) {
         <label className="check">
           <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show finished tasks
         </label>
+        <div className="segmented" role="group" aria-label="Layout">
+          <button className={mode === "list" ? "on" : ""} aria-pressed={mode === "list"} onClick={() => setMode("list")}>List</button>
+          <button className={mode === "calendar" ? "on" : ""} aria-pressed={mode === "calendar"} onClick={() => setMode("calendar")}>Calendar</button>
+        </div>
       </div>
 
       {message && <p className="success" role="status">{message}</p>}
@@ -255,6 +262,21 @@ export default function TasksTab({ me, isAdmin }) {
 
       {!tasks ? (
         <p className="muted">Loading tasks…</p>
+      ) : mode === "calendar" ? (
+        <TaskCalendar
+          tasks={shown}
+          today={now}
+          nameOf={(id) => personName(byId[id])}
+          onOpen={(t) => {
+            setMessage("");
+            if (isAdmin || t.created_by === me) {
+              setEditing({ ...emptyTask, ...t, details: t.details || "", assigned_to: t.assigned_to || "", due_date: t.due_date || "" });
+            } else {
+              // Not theirs to edit: show it in the list, where the status and update note can be changed.
+              setMode("list");
+            }
+          }}
+        />
       ) : shown.length === 0 ? (
         <p className="muted empty-note">
           {view === "mine"

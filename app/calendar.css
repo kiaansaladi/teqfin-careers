@@ -1,0 +1,29 @@
+/* Tasks calendar (Team dashboard → Tasks → Calendar) */
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.segmented button { font: inherit; font-size: .85rem; font-weight: 600; border: 0; background: #fff; color: var(--muted); padding: 6px 14px; cursor: pointer; }
+.segmented button.on { background: var(--purple); color: #fff; }
+.week-picker { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.cal-head { font-size: .78rem; font-weight: 700; color: var(--muted); padding: 6px 8px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.cal-day { min-height: 96px; padding: 4px 5px 6px; border-top: 1px solid var(--line); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-day:nth-child(7n + 1) { border-left: 0; }
+.cal-day.outside { background: var(--paper); }
+.cal-day.outside .cal-date { color: #b6bbd3; }
+.cal-day.today { background: #efeaff; }
+.cal-date { font-size: .78rem; font-weight: 700; color: var(--muted); }
+.cal-task {
+  font: inherit; font-size: .75rem; text-align: left; cursor: pointer; border-radius: 6px; padding: 3px 6px;
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; width: 100%;
+}
+.cal-task:hover { border-color: var(--purple); }
+.cal-task.st-in_progress { background: #efeaff; border-color: #ddd3ff; }
+.cal-task.st-done { background: #e7f6ee; border-color: #bfe6cf; color: #1a7f4b; text-decoration: line-through; }
+.cal-task.overdue { background: #fdecea; border-color: #f5c6c2; color: #b3261e; }
+.cal-task.high { font-weight: 700; }
+.cal-who { display: block; font-size: .68rem; color: var(--muted); font-weight: 400; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) {
+  .cal-day { min-height: 70px; padding: 3px; }
+  .cal-who { display: none; }
+  .cal-task { font-size: .68rem; padding: 2px 4px; }
+}
