@@ -29,7 +29,7 @@ function ApplyForm() {
     }
     supabase
       .from("jobs")
-      .select("id, title, company, location, status")
+      .select("id, title, company, location, status, apply_url")
       .eq("id", jobId)
       .eq("status", "published")
       .maybeSingle()
@@ -104,6 +104,18 @@ function ApplyForm() {
       <p className="muted apply-sub">{job.company} · {job.location}</p>
     </>
   );
+
+  if (job.apply_url) {
+    return (
+      <>
+        {header}
+        <p className="notice">
+          This job is advertised on the company’s own website.{" "}
+          <a href={job.apply_url} target="_blank" rel="noopener noreferrer">Apply there ↗</a>
+        </p>
+      </>
+    );
+  }
 
   if (!user) {
     const next = encodeURIComponent(`/apply?job=${job.id}`);

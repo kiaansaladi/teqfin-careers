@@ -19,6 +19,8 @@ const emptyJob = {
   skills: "",
   description: "",
   status: "published",
+  visa_sponsored: false,
+  apply_url: "",
 };
 
 function JobForm({ initial, onSaved, onCancel }) {
@@ -41,6 +43,8 @@ function JobForm({ initial, onSaved, onCancel }) {
       skills: job.skills.split(",").map((s) => s.trim()).filter(Boolean),
       description: job.description.trim() || null,
       status: job.status,
+      visa_sponsored: !!job.visa_sponsored,
+      apply_url: job.apply_url.trim() || null,
     };
     const query = job.id
       ? supabase.from("jobs").update({ ...row, updated_at: new Date().toISOString() }).eq("id", job.id)
@@ -83,6 +87,14 @@ function JobForm({ initial, onSaved, onCancel }) {
         <textarea rows={6} value={job.description} onChange={set("description")} />
       </label>
       <label>
+        <span>Original job link <span className="muted">(optional: where you found the job. If filled in, “Apply” opens this link)</span></span>
+        <input type="url" placeholder="https://careers.example.com/jobs/123" value={job.apply_url} onChange={set("apply_url")} />
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={!!job.visa_sponsored} onChange={(e) => setJob({ ...job, visa_sponsored: e.target.checked })} />
+        Employer sponsors the UAE work visa (shows under “UAE Visa Jobs”)
+      </label>
+      <label>
         Visibility
         <select value={job.status} onChange={set("status")}>
           <option value="published">Published (shown on the website)</option>
@@ -107,7 +119,7 @@ function JobsTab({ onShowApplicants }) {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("jobs")
-      .select("id, title, company, location, type, salary, category, skills, description, status, created_at, applications(count)")
+      .select("id, title, company, location, type, salary, category, skills, description, status, visa_sponsored, apply_url, created_at, applications(count)")
       .order("created_at", { ascending: false });
     if (error) setError(error.message);
     else setJobs(data);
@@ -192,6 +204,7 @@ function JobsTab({ onShowApplicants }) {
                         applications: undefined,
                         salary: j.salary || "",
                         description: j.description || "",
+                        apply_url: j.apply_url || "",
                         skills: (j.skills || []).join(", "),
                       });
                     }}>Edit</button>
