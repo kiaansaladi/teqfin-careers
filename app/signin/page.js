@@ -42,7 +42,7 @@ function SignInForm() {
   }
 
   return (
-    <AuthShell title="Sign in">
+    <AuthShell title="Sign in" subtitle="Welcome back. Sign in to save jobs, apply and follow your applications.">
       <form className="form" onSubmit={submit}>
         <label>
           Email
