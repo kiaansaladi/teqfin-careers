@@ -1,19 +1,26 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useMyJobs } from "../lib/useMyJobs";
-import { logoStyle, initials } from "../lib/data";
-import { jobPath } from "../lib/jobs";
+import JobCard from "./JobCard";
 
-export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany }) {
-  const { saved, applied, toggleSaved: toggle } = useMyJobs();
-  const canApply = source === "database";
+const PAGE = 9; // cards shown before "Show more"
+
+// featured: big cards on top (only when nobody is searching or filtering).
+// featuredIsPicked: true when the team marked them as Featured, false when they are just the newest jobs.
+export default function JobList({ jobs, total, onReset, source, visaOnly, onVisaOnly, company, onClearCompany, featured = [], featuredIsPicked = false }) {
+  const { saved, toggleSaved: toggle } = useMyJobs();
+  const [shown, setShown] = useState(PAGE);
+  // Start from the first page again whenever the search or filters change.
+  useEffect(() => setShown(PAGE), [jobs]);
+  const featuredIds = new Set(featured.map((j) => j.id));
+  const rest = jobs.filter((j) => !featuredIds.has(j.id));
 
   return (
     <section className="panel jobs" id="jobs" aria-labelledby="jobs-title">
       <div className="panel-head">
         <h2 id="jobs-title">Latest Jobs in UAE &amp; GCC</h2>
-        <span className="muted">{jobs.length} of {total}</span>
+        <span className="muted">{jobs.length === total ? `${total} jobs` : `${jobs.length} of ${total} jobs`}</span>
       </div>
       <div className="job-filters">
         <label className="check">
@@ -31,59 +38,42 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
         <p className="src">Showing sample jobs: the live job list could not be loaded right now.</p>
       )}
 
+      {featured.length > 0 && (
+        <section className="featured-jobs" aria-labelledby="featured-title">
+          <h3 className="jobs-sub" id="featured-title">
+            {featuredIsPicked ? <><span className="star" aria-hidden="true">★</span> Featured jobs</> : "Newest jobs"}
+          </h3>
+          <div className="job-grid featured-grid">
+            {featured.map((j) => (
+              <JobCard key={j.id} job={j} featured isSaved={saved.includes(j.id)} onToggleSave={() => toggle(j.id)} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {jobs.length === 0 ? (
         <div className="empty">
           <p>No jobs match your search.</p>
+          <span>Try another keyword or city, or clear the filters.</span>
           <button className="btn outline small dark" onClick={onReset}>Clear search and filters</button>
         </div>
-      ) : (
-        <ul className="job-list">
-          {jobs.map((j) => (
-            <li key={j.id} className="job">
-              <div className="job-icon" aria-hidden="true" style={logoStyle(j.company)}>{initials(j.company)}</div>
-              <div className="job-body">
-                <h3><Link className="job-link" href={jobPath(j)}>{j.title}</Link></h3>
-                <p className="company">{j.company}</p>
-                <p className="tags">
-                  <span>{j.location}</span>
-                  <span>{j.type}</span>
-                  {j.salary && <span>{j.salary}</span>}
-                  {j.visa_sponsored && <span className="visa">Visa sponsored</span>}
-                </p>
-                <p className="skills">{j.skills.join(" · ")}</p>
-                {j.description && (
-                  <details className="job-desc">
-                    <summary>Job details</summary>
-                    <p>{j.description}</p>
-                  </details>
-                )}
-              </div>
-              <div className="job-side">
-                <button
-                  className={saved.includes(j.id) ? "save on" : "save"}
-                  onClick={() => toggle(j.id)}
-                  aria-pressed={saved.includes(j.id)}
-                  aria-label={saved.includes(j.id) ? `Unsave ${j.title}` : `Save ${j.title}`}
-                >
-                  {saved.includes(j.id) ? "Saved" : "Save"}
-                </button>
-                {canApply &&
-                  (j.apply_url ? (
-                    <a className="save apply" href={j.apply_url} target="_blank" rel="noopener noreferrer" title="Apply on the company’s website">
-                      Apply <span className="ext" aria-hidden="true">↗</span>
-                    </a>
-                  ) : applied.includes(j.id) ? (
-                    <span className="applied">Applied ✓</span>
-                  ) : (
-                    <Link className="save apply" href={`/apply?job=${j.id}`}>Apply</Link>
-                  ))}
-                {canApply && <Link className="match-link" href={`/ai-tools?tool=match&job=${j.id}`}>AI match %</Link>}
-                <span className="muted">{j.posted}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      ) : rest.length > 0 ? (
+        <>
+          {featured.length > 0 && <h3 className="jobs-sub">More jobs</h3>}
+          <div className="job-grid">
+            {rest.slice(0, shown).map((j) => (
+              <JobCard key={j.id} job={j} isSaved={saved.includes(j.id)} onToggleSave={() => toggle(j.id)} />
+            ))}
+          </div>
+          {rest.length > shown && (
+            <div className="show-more">
+              <button className="btn outline small dark" onClick={() => setShown(shown + PAGE)}>
+                Show more jobs ({rest.length - shown} more)
+              </button>
+            </div>
+          )}
+        </>
+      ) : null}
     </section>
   );
 }

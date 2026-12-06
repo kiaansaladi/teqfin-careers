@@ -36,6 +36,16 @@ Leave it empty if you want people to apply through TEQFIN Careers with their CV.
 
 On the **Jobs** tab, click **Edit** next to the job, change what you need, and click **Save job**.
 
+## Feature a job
+
+The home page shows up to **6 featured jobs** as big highlighted cards above the other jobs.
+
+- In **Team dashboard → Jobs**, click **Feature** next to a job (or tick **Featured job** when editing it).
+  A ★ Featured badge appears next to its title. Click **Unfeature** to take it off.
+- If no job is featured, the row shows the **3 newest jobs** instead, titled "Newest jobs".
+- The row is hidden while a visitor is searching or filtering, so their results stay easy to read.
+- Needs `supabase/12_featured_jobs.sql` to have been run once. Until then the Featured tick box is greyed out.
+
 ## Hide a job (preferred) or delete it
 
 - **Hide** takes the job off the website but keeps it, and keeps all its applications.
