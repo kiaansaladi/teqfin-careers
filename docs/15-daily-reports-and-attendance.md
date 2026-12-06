@@ -19,3 +19,13 @@ use them to support the team, and tell the team how they will be used.
 
 ## Database
 Run `supabase/14_daily_reports_and_attendance.sql` once in Supabase → SQL Editor (test project first, live before merging).
+
+## Notes on the weekly report
+
+Admins can write notes on the Weekly report tab:
+
+- **Notes for this week**: one overall note per week (highlights, problems, plans).
+- **Per person**: an "Add note" button under each team member's name.
+
+Notes can be edited any time, and saving an empty note deletes it. Notes appear when you print or save the report as PDF.
+Only admins can see them. This needs `supabase/15_weekly_report_notes.sql` to be run once.

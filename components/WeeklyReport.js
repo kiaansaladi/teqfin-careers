@@ -24,6 +24,65 @@ function weekLabel(start) {
   return `${start.toLocaleDateString(undefined, opts)} – ${end.toLocaleDateString(undefined, { ...opts, year: "numeric" })}`;
 }
 
+const NOTES_MISSING = ["42P01", "PGRST205"];
+
+// One note box: shows the saved text (printed with the report) and an Edit button for admins.
+function WeekNote({ note, label, placeholder, onSave, compact }) {
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const open = () => {
+    setText(note?.body || "");
+    setError("");
+    setEditing(true);
+  };
+  const save = async () => {
+    setSaving(true);
+    setError("");
+    const err = await onSave(text.trim());
+    setSaving(false);
+    if (err) setError(err);
+    else setEditing(false);
+  };
+
+  if (editing) {
+    return (
+      <div className={`week-note editing no-print${compact ? " compact" : ""}`}>
+        <textarea
+          rows={compact ? 3 : 5}
+          maxLength={5000}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={placeholder}
+          aria-label={label}
+          autoFocus
+        />
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="form-actions">
+          <button className="btn small" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save note"}</button>
+          <button className="btn ghost small" onClick={() => setEditing(false)} disabled={saving}>Cancel</button>
+          {!text.trim() && note && <span className="muted small-text">Saving an empty note deletes it.</span>}
+        </div>
+      </div>
+    );
+  }
+  if (!note) {
+    return (
+      <button className={`btn ghost small no-print${compact ? " note-add" : ""}`} onClick={open}>
+        ✎ {compact ? "Add note" : "Write a note"}
+      </button>
+    );
+  }
+  return (
+    <div className={`week-note${compact ? " compact" : ""}`}>
+      <p className="week-note-body">{note.body}</p>
+      <button className="btn ghost small no-print" onClick={open}>✎ Edit note</button>
+    </div>
+  );
+}
+
 function personName(p) {
   return p ? p.full_name || p.email : "Unassigned";
 }
@@ -34,6 +93,9 @@ export default function WeeklyReport() {
   const [start, setStart] = useState(() => mondayOf(new Date()));
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  // null = loading or the notes step (supabase/15_...) has not been run yet
+  const [notes, setNotes] = useState(null);
+  const [notesMissing, setNotesMissing] = useState(false);
 
   const end = useMemo(() => new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7), [start]);
   const isThisWeek = mondayOf(new Date()).getTime() === start.getTime();
@@ -42,6 +104,7 @@ export default function WeeklyReport() {
     let cancelled = false;
     setData(null);
     setError("");
+    setNotes(null);
     const from = start.toISOString();
     const to = end.toISOString();
     const fromDay = isoDay(start);
@@ -55,8 +118,11 @@ export default function WeeklyReport() {
       supabase.from("applications").select("id", { count: "exact", head: true }).gte("created_at", from).lt("created_at", to),
       supabase.from("daily_reports").select("user_id, hours").gte("report_date", fromDay).lte("report_date", lastDay),
       supabase.from("attendance").select("user_id, tz, check_in_at").gte("work_date", fromDay).lte("work_date", lastDay),
-    ]).then(([team, tasks, acts, newCompanies, apps, reports, attendance]) => {
+      supabase.from("weekly_notes").select("id, about_user, body, updated_at").eq("week_start", fromDay),
+    ]).then(([team, tasks, acts, newCompanies, apps, reports, attendance, weekNotes]) => {
       if (cancelled) return;
+      setNotesMissing(Boolean(weekNotes.error && NOTES_MISSING.includes(weekNotes.error.code)));
+      setNotes(weekNotes.error ? null : weekNotes.data || []);
       const err = team.error || tasks.error || acts.error;
       if (err) {
         setError(
@@ -137,6 +203,32 @@ export default function WeeklyReport() {
     };
   }, [data, start, end]);
 
+  const noteFor = (userId) => (notes || []).find((n) => (n.about_user || null) === (userId || null)) || null;
+
+  // Add, change or (when emptied) delete a note. Returns an error message, or "" when saved.
+  const saveNote = async (userId, body) => {
+    const existing = noteFor(userId);
+    let res;
+    if (!body) {
+      if (!existing) return "";
+      res = await supabase.from("weekly_notes").delete().eq("id", existing.id);
+      if (!res.error) setNotes((all) => all.filter((n) => n.id !== existing.id));
+    } else if (existing) {
+      res = await supabase.from("weekly_notes").update({ body }).eq("id", existing.id).select("id, about_user, body, updated_at").single();
+      if (!res.error) setNotes((all) => all.map((n) => (n.id === existing.id ? res.data : n)));
+    } else {
+      res = await supabase
+        .from("weekly_notes")
+        .insert({ week_start: isoDay(start), about_user: userId || null, body })
+        .select("id, about_user, body, updated_at")
+        .single();
+      if (!res.error) setNotes((all) => [...all, res.data]);
+    }
+    if (!res.error) return "";
+    if (res.error.code === "23505") return "Someone else just added a note here. Reload the page to see it.";
+    return res.error.message;
+  };
+
   const shift = (weeks) => setStart(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7 * weeks));
 
   return (
@@ -174,6 +266,19 @@ export default function WeeklyReport() {
             </div>
           </div>
 
+          <h3 className="form-section">Notes for this week</h3>
+          {notes ? (
+            <WeekNote
+              key={`summary-${isoDay(start)}`}
+              note={noteFor(null)}
+              label="Note for this week"
+              placeholder="Summary of the week: highlights, problems, decisions, plans for next week…"
+              onSave={(body) => saveNote(null, body)}
+            />
+          ) : notesMissing ? (
+            <p className="muted small-text no-print">Writing notes is not switched on yet. Ask an admin to run supabase/15_weekly_report_notes.sql.</p>
+          ) : null}
+
           <h3 className="form-section">By person</h3>
           <div className="table-wrap">
             <table className="table">
@@ -192,6 +297,16 @@ export default function WeeklyReport() {
                       <strong>{r.name}</strong>
                       {r.done.length > 0 && (
                         <ul className="report-done">{r.done.map((t, i) => <li key={i}>✓ {t}</li>)}</ul>
+                      )}
+                      {notes && r.id && (
+                        <WeekNote
+                          key={`${r.id}-${isoDay(start)}`}
+                          compact
+                          note={noteFor(r.id)}
+                          label={`Note about ${r.name}`}
+                          placeholder={`Note about ${r.name}'s week…`}
+                          onSave={(body) => saveNote(r.id, body)}
+                        />
                       )}
                     </td>
                     <td>{r.done.length}</td>

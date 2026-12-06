@@ -110,3 +110,13 @@
 .attendance-table td, .attendance-table th { white-space: nowrap; font-size: .85rem; }
 .attendance-table .is-today { background: #efeaff; }
 .attendance-table .late { color: #b3261e; font-weight: 700; }
+
+/* Weekly report notes */
+.week-note { margin: 6px 0 4px; }
+.week-note textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+.week-note.compact textarea { min-width: 220px; font-size: .88rem; }
+.week-note-body { white-space: pre-wrap; margin: 0 0 4px; padding: 8px 12px; background: var(--paper); border-left: 3px solid var(--purple); border-radius: 6px; }
+.week-note.compact .week-note-body { font-size: .85rem; padding: 6px 10px; }
+.note-add { margin-top: 4px; font-size: .8rem; padding: 2px 8px; }
+.week-note .form-actions { margin-top: 6px; gap: 8px; align-items: center; }
+@media print { .week-note-body { background: none; border-left: 2px solid #999; } }
