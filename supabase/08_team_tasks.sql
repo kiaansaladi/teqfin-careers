@@ -103,6 +103,7 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.team_tasks_guard() from public, anon, authenticated;
 drop trigger if exists team_tasks_guard on public.team_tasks;
 create trigger team_tasks_guard
   before insert or update on public.team_tasks

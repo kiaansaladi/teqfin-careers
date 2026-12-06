@@ -79,6 +79,7 @@ begin
   return new;
 end;
 $$;
+revoke all on function public.outreach_companies_guard() from public, anon, authenticated;
 drop trigger if exists outreach_companies_guard on public.outreach_companies;
 create trigger outreach_companies_guard
   before insert or update on public.outreach_companies
