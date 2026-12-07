@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { categories } from "../lib/data";
 
 // The search inputs are controlled by the page, so resetting search there clears them too.
@@ -13,51 +14,41 @@ export default function Hero({ counts, q, loc, onQChange, onLocChange, onSearch,
     <section className="hero" id="top">
       <div className="hero-inner">
         <div className="hero-copy">
-          <span className="pill">UAE&apos;s tech career platform</span>
-          <h1>
-            Find IT, Cybersecurity &amp; FinTech Jobs in <span className="accent">UAE</span>
-          </h1>
-          <p>
-            AI-powered job matching, skill assessment and career growth for tech
-            professionals in the UAE and GCC.
-          </p>
-          <div className="hero-cta">
-            <a className="btn primary" href="#jobs">Find Jobs</a>
-            <a className="btn outline" href="/?visa=1#jobs">UAE Visa Jobs</a>
-          </div>
+          <h1>Find IT, cybersecurity and FinTech jobs in the UAE</h1>
+          <p>Search roles from UAE and GCC employers by skill, certification, salary and visa sponsorship.</p>
+          <Link className="hero-link" href="/?visa=1#jobs">
+            Visa-sponsored jobs <span aria-hidden="true">→</span>
+          </Link>
         </div>
 
-        <aside className="match-card" aria-label="AI Job Match">
-          <h2><span className="ai-badge">AI</span> AI Job Match</h2>
-          <ul>
-            <li>Match your profile with top UAE jobs</li>
-            <li>Get skill gap analysis</li>
-            <li>Receive certification suggestions</li>
-          </ul>
-          <a className="btn primary small" href="/ai-tools?tool=match">Try AI Job Match</a>
+        {/* Hidden on phones so the search sits right under the headline; the same tools are further down. */}
+        <aside className="match-card" aria-labelledby="match-title">
+          <h2 id="match-title">Check your fit for a job</h2>
+          <p>Compare your profile with a role, see which skills are missing and which certifications would help.</p>
+          <Link className="btn primary small" href="/ai-tools?tool=match">Check my fit</Link>
         </aside>
       </div>
 
       <form className="search" onSubmit={submit} role="search">
         <label className="field grow">
-          <span className="sr">Job title, skills or keywords</span>
+          <span className="sr">Job title or skill</span>
           <input
             type="text"
             value={q}
             onChange={(e) => onQChange(e.target.value)}
-            placeholder="Job title, skills or keywords (e.g., SOC Analyst, FinTech Developer)"
+            placeholder="Job title or skill"
           />
         </label>
         <label className="field loc">
-          <span className="sr">Location</span>
+          <span className="sr">City</span>
           <input
             type="text"
             value={loc}
             onChange={(e) => onLocChange(e.target.value)}
-            placeholder="City (e.g., Dubai)"
+            placeholder="City"
           />
         </label>
-        <button className="btn primary" type="submit">Search Jobs</button>
+        <button className="btn primary" type="submit">Search</button>
       </form>
 
       <div className="cats" role="group" aria-label="Job categories">

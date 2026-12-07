@@ -11,7 +11,6 @@ const links = [
   { label: "Certifications", href: "/certifications" },
   { label: "AI Career Tools", href: "/ai-tools" },
   { label: "Resources", href: "/resources" },
-  { label: "UAE Visa Jobs", href: "/?visa=1#jobs" },
 ];
 
 // "Sara Al Mansoori" -> "SA", "sara@example.com" -> "S"
@@ -106,7 +105,7 @@ export default function Navbar() {
           <span className="brand-mark" aria-hidden="true">T</span>
           <span className="brand-text">
             <span><strong>TEQFIN</strong> Careers</span>
-            <small>IT · Cybersecurity · FinTech | UAE</small>
+            <small>IT · cybersecurity · FinTech · UAE</small>
           </span>
         </Link>
 
