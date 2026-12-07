@@ -15,7 +15,7 @@ function cut(text = "", max) {
 function Brand() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-      <div style={{ width: 56, height: 56, borderRadius: 14, background: "linear-gradient(135deg, #7c4dff, #3d7bff)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, fontWeight: 800 }}>T</div>
+      <div style={{ width: 56, height: 56, borderRadius: 14, background: "#7c4dff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, fontWeight: 800 }}>T</div>
       <div style={{ fontSize: 34, fontWeight: 800 }}>TEQFIN Careers</div>
     </div>
   );
@@ -50,7 +50,7 @@ export async function GET(_request, { params }) {
     return card(
       <div style={{ display: "flex", flexDirection: "column", marginTop: 90 }}>
         <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.15 }}>IT, Cybersecurity &amp; FinTech Jobs in the UAE</div>
-        <div style={{ fontSize: 32, color: "#c9cdee", marginTop: 24 }}>Hand-picked roles, AI job matching and career tools.</div>
+        <div style={{ fontSize: 32, color: "#c9cdee", marginTop: 24 }}>Jobs from UAE and GCC employers, plus resume and career tools.</div>
       </div>
     );
   }

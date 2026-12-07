@@ -79,7 +79,7 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
   return (
     <section className="panel jobs" id="jobs" aria-labelledby="jobs-title">
       <div className="panel-head">
-        <h2 id="jobs-title">Latest Jobs in UAE &amp; GCC</h2>
+        <h2 id="jobs-title">Latest jobs in the UAE and GCC</h2>
         <span className="muted">{jobs.length === total ? `${total} jobs` : `${jobs.length} of ${total} jobs`}</span>
       </div>
       <div className="job-filters">
@@ -103,7 +103,7 @@ export default function JobList({ jobs, total, onReset, source, visaOnly, onVisa
       {featured.length > 0 && (
         <section className="featured-jobs" aria-labelledby="featured-title">
           <h3 className="jobs-sub" id="featured-title">
-            {featuredIsPicked ? <><span className="star" aria-hidden="true">★</span> Featured jobs</> : "Newest jobs"}
+            {featuredIsPicked ? <>Featured jobs</> : "Newest jobs"}
           </h3>
           <div className="job-grid featured-grid">
             {featured.map((j) => (
