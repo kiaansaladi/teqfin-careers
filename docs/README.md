@@ -20,6 +20,7 @@ to read them.
 | [8. Roadmap](08-roadmap.md) | See what we plan to build next |
 | [9. The test database](09-test-database.md) | Understand why preview links don't touch live data |
 | [14. Email job alerts](14-email-alerts.md) | How job alerts work and how to switch them on (Resend) |
+| [15. Google sign-in](15-google-sign-in.md) | How to switch on "Continue with Google" (Google Cloud + Supabase) |
 
 ## Words you will see
 

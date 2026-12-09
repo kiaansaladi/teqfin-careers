@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthShell from "../../components/AuthShell";
 import PasswordInput, { matchMessage } from "../../components/PasswordInput";
+import GoogleButton from "../../components/GoogleButton";
 import { supabase } from "../../lib/supabase";
 import { safeNext } from "../../lib/safeNext";
 
@@ -80,6 +81,7 @@ function SignUpForm() {
 
   return (
     <AuthShell title="Create an account" subtitle="Free for job seekers. Save jobs, apply with your CV and use the AI career tools.">
+      <GoogleButton next={next} />
       <form className="form" onSubmit={submit}>
         <label>
           Full name
